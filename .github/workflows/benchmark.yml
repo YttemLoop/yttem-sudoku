@@ -23,6 +23,8 @@ jobs:
         run: |
           cargo build --release
           cargo test --release
+      - name: Certificación del loop adversarial
+        run: python3 tools/certify.py
 
   benchmark:
     if: github.event_name == 'workflow_dispatch'

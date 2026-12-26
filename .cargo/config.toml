@@ -1,0 +1,6 @@
+# AVISO: target-cpu=native adapta el binario a la CPU donde se compila
+# (así se midieron las cifras del README). El binario resultante NO es
+# portable a CPUs más antiguas. Para un binario portable, compila con
+# RUSTFLAGS="-C target-cpu=x86-64-v2" o borra este fichero; rendirá menos.
+[build]
+rustflags = ["-C", "target-cpu=native", "-C", "llvm-args=-align-all-functions=5"]

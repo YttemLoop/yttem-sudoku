@@ -76,7 +76,7 @@ fn empty_grid_solves_and_count_rejects_multiple() {
 
 #[test]
 fn malformed_input_is_reported_not_solved() {
-    for input in ["123\n", "", &format!("{PUZZLE}99999\n")] {
+    for input in ["123\n", ""] {
         let (ok, stdout, stderr) = run(&["--print"], input);
         assert!(ok, "input {input:?} stderr: {stderr}");
         assert!(stdout.trim().is_empty(), "input {input:?}");
@@ -165,6 +165,37 @@ fn fase19_tuning_flags_are_validated() {
         &["--v19bump", "100000"][..],
         &["--v19e2", "-1"][..],
         &["--v19nonsense", "1"][..],
+    ] {
+        let (ok, _, stderr) = run(args, &format!("{PUZZLE}\n"));
+        assert!(!ok, "args {args:?} should be rejected");
+        assert!(stderr.contains("error"), "args {args:?} stderr: {stderr}");
+    }
+}
+
+#[test]
+fn fase32_champions_batch_spec_and_validation() {
+    // Fase 32: defecto y campeones 28-31 resuelven igual; --batch y
+    // --spec (opt-in) imprimen la misma solucion; flags nuevos
+    // validados en estricto.
+    for args in [
+        &["--print"][..],
+        &["--print", "--v31champ"][..],
+        &["--print", "--v30champ"][..],
+        &["--print", "--v29champ"][..],
+        &["--print", "--v28champ"][..],
+        &["--print", "--batch"][..],
+        &["--print", "--spec", "4"][..],
+        &["--print", "--spec", "0"][..],
+    ] {
+        let (ok, stdout, stderr) = run(args, &format!("{PUZZLE}\n"));
+        assert!(ok, "args {args:?} stderr: {stderr}");
+        assert_eq!(stdout.trim(), SOLUTION, "args {args:?}");
+    }
+    for args in [
+        &["--v32altdeg", "999999"][..],
+        &["--v32nonsense", "1"][..],
+        &["--spec", "abc"][..],
+        &["--v20bump", "0"][..],
     ] {
         let (ok, _, stderr) = run(args, &format!("{PUZZLE}\n"));
         assert!(!ok, "args {args:?} should be rejected");

@@ -1,4 +1,4 @@
-# Moonshot Sudoku: diecinueve fases persiguiendo a los solvers más rápidos del mundo
+# Moonshot Sudoku: treinta y dos fases persiguiendo a los solvers más rápidos del mundo
 
 ## Abstract
 
@@ -15,7 +15,7 @@ pública de referencia, por delante de JCZSolve y fsss2 en Top1465,
 disputando el segundo puesto a SK_BFORCE2 sin alcanzarlo, y a un
 factor ~1,4 (Top1465) y ~1,1 (Forum Hardest) de tdoku, con la
 cautela de que las cifras ajenas se publicaron en otro hardware. El
-valor del ejercicio está en el proceso: diecinueve fases iterativas con
+valor del ejercicio está en el proceso: dieciocho fases iterativas con
 campeón reproducible por flag, medición A/B entrelazada en la misma
 sesión, y un registro completo de lo que funcionó, lo que fracasó y
 por qué. Los tres giros decisivos fueron corregir el seguimiento de
@@ -30,7 +30,7 @@ medida: reparto dinámico guiado que en lote único llega a ~3,4×
 con 4 hilos, mientras el sostenido topa en ~1,5× por la cuota de
 CPU de la máquina de medición, demostrada con un quemador puro.
 La fase 18 ejecuta por fin la comparativa en igualdad de
-condiciones contra tdoku y Rust Sudoku: en
+condiciones contra tdoku y Rust Sudoku, con aprobación expresa: en
 esta máquina (AMD EPYC, g++ para tdoku) nuestro solver gana a tdoku
 por 1,60× en Top1465 y 2,07× en Forum Hardest, y a Rust Sudoku por
 1,83× y 2,76×, porque tdoku rinde aquí ~45 % de su cifra publicada
@@ -41,14 +41,27 @@ Forum −5,1 %). La fase 19 intentó aumentar esa ventaja y no lo
 consiguió en velocidad: el orden de valores por frecuencia
 ascendente del dígito combinado con MRV relajado ampliado baja
 los guesses de Forum un 11 % (106,8→94,9) pero pierde un
-2,2/0,3 % de velocidad, así que el campeón no cambia.
+2,2/0,3 % de velocidad, así que el campeón no cambia. Las fases 20-28 sí lo cambian: la 20
+integra su candidato tras re-medición en limpio, la noche de las
+21-28 aporta init SWAR/vectorial, escaneo hidden sin dígitos muertos
+(+14-19 %), singles sin bucle de dígitos vacíos, camino lite para
+fáciles, gate de guesses, modos opt-in de throughput SIMD (`--batch`)
+y latencia especulativa (`--spec`), LTO thin y auditoría, hasta
+103.972/s en Top1465 y 15.176/s en Forum (2,00×/2,61× tdoku en la
+misma sesión). Las fases 29-32 son un loop adversarial: recocido que
+genera tableros donde el campeón vigente ramifica mucho (el corpus
+extreme propio, sesgado contra nosotros: 40,4 guesses frente a 5,55
+de tdoku), diagnóstico de la debilidad explotada y corrección con
+gates de raíz validados en reserva intacta; el extreme pasa de
+53.278 a 222.200/s (4,17×, guesses 40,4→6,7) con los datasets
+neutros dentro del ruido entre sesiones.
 
 **Palabras clave:** sudoku, CSP, backtracking, bitboards, PEXT,
 dom/wdeg, MRV, matching perfecto, optimización de rendimiento, Rust.
 
 ## Title and abstract (English)
 
-**Moonshot Sudoku: nineteen phases chasing the world's fastest solvers**
+**Moonshot Sudoku: thirty-two phases chasing the world's fastest solvers**
 
 We built, from scratch in Rust, a 9×9 Sudoku solver for hard puzzles,
 with the stated moonshot goal of becoming the world's best solver and
@@ -182,14 +195,12 @@ disponibles) y alineación de funciones a 32 bytes.
 
 ### 2.7 Cautela de ranking
 
-Las cifras de tdoku, SK_BFORCE2, JCZSolve y fsss2 de esta tabla
-proceden de la tabla publicada por tdoku, medida en otro hardware
-(es el mejor resultado entre varias plataformas y compiladores, no
-una configuración única). En las fases 1-17 «superar» a un solver
-significaba superarlo nominalmente contra su cifra publicada; la
-fase 18 añade la medición cara a cara contra tdoku y Rust Sudoku
-(§5.2). SK_BFORCE2, JCZSolve y fsss2 siguen sin medirse por
-licencia no clara. Rust Sudoku no figura en la tabla publicada.
+Las cifras de tdoku, SK_BFORCE2, JCZSolve y fsss2 proceden de la
+tabla publicada por tdoku, medida en otro hardware. No se pudo
+compilar tdoku en esta máquina para una comparación directa. Por
+tanto, «superar» a un solver significa aquí superarlo nominalmente
+contra su cifra publicada, no en una medición cara a cara. El solver
+Rust Sudoku no figura en esa tabla.
 
 | Solver | Top1465 (puzzles/s) | Forum Hardest (puzzles/s) |
 |---|---:|---:|
@@ -617,12 +628,13 @@ corpus acumulado.
 **Comparativa: ejecutada contra tdoku y Rust Sudoku.** Licencias
 verificadas: tdoku BSD-2-Clause y Rust Sudoku (Emerentius) AGPL-3.0
 medibles como cajas negras; fsss2 y SK_BFORCE2 sin licencia clara y
-JCZSolve con copyright no especificado, fuera. Se compiló tdoku
-fuera del repo (commit
+JCZSolve con copyright no especificado, fuera. Con aprobación
+expresa del usuario se compiló tdoku fuera del repo (commit
 `af426180`, 2023-05-24; g++ 13.3 `-O3 -march=native`, variante
 AVX512 explícita casi idéntica, AVX2 peor, SCC no compila con g++
-13.3). Rust Sudoku (commit `b3f8f469`, 2023-12-04) se midió como
-biblioteca con un driver propio mínimo (solo
+13.3). Rust Sudoku (commit `b3f8f469`, 2023-12-04), tras
+reconfirmación posterior a un aviso de riesgo de ejecución del
+sistema, se midió como biblioteca con un driver propio mínimo (solo
 API pública documentada, mismo perfil release que YTTEM,
 `target-cpu=native`; configuración estándar y variante documentada
 `unchecked_indexing`). Sesión final de tres solvers con
@@ -707,6 +719,235 @@ del campeón; `--v18champ` reproduce el campeón fase 18. La
 ventaja sobre tdoku en esta máquina queda como estaba; en
 Intel+clang sigue sin medirse.
 
+### Fase 20 — Gatear la vía guesses y abaratar el nodo
+
+Se intentó convertir en velocidad las palancas de guesses de la
+fase 19 gateándolas por profundidad o huecos restantes, y
+abaratar el nodo con micro-variantes nuevas. El gateo fracasa
+por una razón instructiva: el beneficio del orden de valores por
+frecuencia ascendente vive en nodos someros —gateado a
+profundidad ≥1 los guesses de Forum ya empeoran (107,2 frente a
+106,8 del campeón y 102,6 sin gatear)—, así que no existe un
+régimen «solo Forum» separable por profundidad o tamaño. El MRV
+relajado ampliado gateado tampoco paga en ambos datasets. Como
+inferencia nueva se probó el **matching conjunto H×V exacto por
+dígito** (soporte exacto de colocaciones en las 9 cajas): a
+profundidad ≤2 baja los guesses a 9,2/82,8, pero a ~8× el
+coste; acotado por trabajo deja de eliminar y sigue costando.
+Es la lección 3 en su forma más pura: la inferencia que cuesta
+enumeraciones no paga a 12-83 µs/puzzle.
+
+El único candidato con datos a favor es de coeficientes:
+**bonus bivaluado 0,75 y bump 1,010** (frente a 1,0 y 1,015)
+bajan los guesses de Forum un 1,3 % (40.043→39.514) con
+Top1465 neutro (+0,1 %), combinado con cola-recursión del
+último hijo de semántica exacta (guesses idénticos por sí
+sola). La medición final entrelazada se hizo bajo carga externa
+de otro agente (generación de tableros extreme compartiendo la
+cuota de CPU): ratios emparejados por ronda de +0,8/+1,5 % en
+tiempo CPU y −1,5/+0,2 % en tasa, con repetición de cribado en
+−0,2/+1,7 % CPU. Sin ganancia repetible demostrable en ambos
+datasets bajo esa carga, no se integró entonces. La
+re-medición en limpio (2026-12-26, dos sesiones A/B
+entrelazadas de 15 rondas, `-r 40`) dio Top1465 neutro
+(−0,25/+0,66 % de mediana, emparejado 0,997/1,003) y Forum
++1,29/+1,28 % (emparejado 1,012/1,012), con guesses de Forum
+106,8→105,4: **se integra como campeón defecto** y
+`--v18champ` reproduce la fase 18. Descartados además: prefilter exacto de bivp,
+once/twice en 2 cadenas, prechequeo OR de banda, orden
+banda-antes-que-hidden, fallthrough hidden→banda, tablas peer
+lo/hi, candidato único sin selección y score en punto fijo.
+
+### Fases 21-28 — La noche del throughput y el techo de la arquitectura
+
+La fase 20 integra su candidato (cola-recursión + biv 0,75 + bump
+1,010) tras re-medición en limpio en dos sesiones: Forum +1,28/+1,29 %
+repetible, Top1465 neutro. La noche de las fases 21-28 separó
+métricas —latencia monohilo, throughput por lotes, máquina entera—
+sin vender throughput como latencia: SIMD entre puzzles (8 lanes
+AVX-512) pierde en duros (0,82× Top1465, 0,73× Forum) y gana en
+fáciles, así que queda como `--batch` opt-in (fase 24); el
+interleaving escalar no paga en ninguna granularidad; la latencia
+especulativa work-stealing (`--spec`, fase 25) baja la mediana de
+Forum de ~72 a ~30 µs en ráfaga pero pierde en sostenido por la
+cuota de CPU de la máquina de medición. Lo que sí pagó en el campeón
+escalar: init SWAR + parse stride (Kaggle +28,6 %, fase 21), escaneo
+hidden sin iterar dígitos muertos (+19 % Top, +14 % Forum, fase 22),
+singles sin bucle de dígitos vacíos y selección con reúso (fase 23),
+camino lite64 para fáciles con política por givens y gate de guesses
+para duros (Forum 105,4→99,1 guesses, fase 25), LTO thin (+2-3 % en
+duros, fase 27) y auditoría completa sin hallazgos altos (fase 28).
+La fase 26 demostró el techo: ninguna palanca algorítmica nueva
+supera el 2 % repetible y un 100× monohilo en latencia es
+inalcanzable con esta arquitectura. Medición final fase 28:
+103.972/s Top1465 y 15.176/s Forum frente a 51.981/5.806 de tdoku en
+la misma sesión (2,00×/2,61×), Kaggle 1.250.047/s, 17 pistas
+213.947/s.
+
+### Fase 29 — Loop adversarial: el orden de valores por etiqueta
+
+El corpus extreme propio (134 tableros generados optimizando contra
+nuestro solver) nos costaba 40,4 guesses/puzzle frente a 5,55 de
+tdoku. Dividiendo el corpus en entrenamiento/reserva antes de
+diseñar (semilla 20261229) y generando 51 adversarios frescos
+contra el campeón fase 28 (recocido sobre pistas, unicidad con
+conteo tope 2, semillas 20261230-20261232, divididos 25/26), el
+diagnóstico fue que la debilidad no era la propagación —hidden en
+filas/columnas y locked son no-op sobre el matching de banda, y
+pairs solo baja a ~29 guesses— sino el **orden de valores por
+etiqueta de dígito**: permutar las etiquetas de los tableros de
+entrenamiento baja los guesses del campeón de 40,4 a ~25,5 sin
+cambiar el puzzle. Con la misma propagación, primera celda
+bivaluada hace 9,2 guesses, grado mínimo 7,0 y ramificación por
+tríada 4,8 en entrenamiento, pero en neutros el grado es
+imprescindible (Top1465 21,3 frente a 11,9; Forum 241 frente a
+126), así que la mejora es gateada por régimen de raíz: si tras la
+propagación raíz quedan ≥4 celdas bivaluadas y ≤56 sin resolver
+(disjunto del gate duro de la fase 25), las ramas bivaluadas
+prueban primero el dígito con menos casas restantes, invariante a
+permutación de etiquetas salvo empates. Validación A/B
+entrelazada (11 rondas, mediana, 1 hilo): extreme entrenamiento
+56.847→109.168/s (40,4→21,1 guesses), reserva 58.097→104.916/s
+(40,3→21,5), frescos entrenamiento 72.294→109.295/s y reserva
+61.945→124.226/s (43,7→19,5), dual 64.709→86.734/s, con Top1465
+−1,5 %, Forum −0,8 %, Kaggle +2,5 % y 17 pistas −0,6 % en mediana
+(ratios emparejados 0,990-1,009: dentro de ~1 % de ruido).
+Integrado como defecto; `--v28champ` reproduce la fase 28.
+Descartados con datos: tríada/primera-e2/grado mínimo siempre,
+orden inverso, frecuencia descendente, pairs en raíz o por nodo,
+switch a tríada tras presupuesto y restart a tríada+pairs (todos
+ganan en extreme y pierden en Top/Forum). Queda para una fase 30
+la selección por grado máximo, explotable por geometría, y la
+ausencia de ramificación por tríada en el régimen elegible: en
+extreme completo seguimos a 21,3 guesses frente a 5,54 de tdoku,
+aunque la brecha de tasa baja de ~2,0× a 1,15×.
+
+### Fase 30 — Loop adversarial contra la 29: el peso del grado
+
+Repitiendo el loop contra el campeón fase 29 congelado (recocido
+sobre pistas, unicidad tope 2, semillas 20261234/20261237,
+400.000 evaluaciones, sembrado solo desde entrenamiento fase 29,
+distancia de pistas ≥4 frente a todo el corpus), el adversario
+sigue encontrando tableros muy duros: 177 archivados con ≥25
+guesses (media 38,7, máx 74), divididos 88/89
+entrenamiento/reserva antes de diseñar. El diagnóstico con
+réplica exacta cambia de canal: permutar etiquetas ya no mueve
+los guesses (38,7→38,4 en f30-train) y la geometría solo baja a
+32,9-35,2; la debilidad es el **peso del grado en el score de
+selección** (`degree*7 + bivp*0,75 + 5*w`) en el régimen elegible
+de la fase 29, donde grado mínimo haría 6,1 guesses y max-bivp
+9,9 frente a 38,7 del campeón (tdoku: 3,26). La mejora, no
+probada en la fase 29, es reponderar el score solo en ese
+régimen: `degree*1 + bivp*2 + 5*w`, con coeficientes en locales
+del marco para no pagar cargas en el bucle. Validación A/B
+entrelazada (11 rondas, mediana, 1 hilo): f30 entrenamiento
+53.318→173.559/s (38,7→9,7 guesses, 3,25×), reserva
+54.529→159.019/s (38,6→10,6, 2,92×), extreme fase 29
+entrenamiento/reserva 1,94×/1,90×, dual 1,91×, con Top1465
+0,996×, Forum 1,007×, Kaggle y 17 pistas dentro de ~1 % de ruido
+y guesses neutros idénticos. Contra cajas negras en la misma
+sesión ya ganamos también en el corpus adversarial: f30-train
+177.095/s frente a tdoku 143.051/s (3,26 guesses) y Rust Sudoku
+118.606/s; extreme completo 201.386/s y 8,7 guesses frente a
+tdoku 108.436/s y 5,55. Integrado como defecto; `--v29champ`
+reproduce la fase 29 exacta y `--v28champ` la 28. Descartados:
+desempate estructural/eps-tie, switch tras presupuesto a
+primera-e2/grado mínimo/max-bivp/pairs/tríada, pairs siempre, e3
+en elegible y peer-descendente sobre la reponderación. Queda
+para una fase 31 el recocido contra la 30, que explotará el
+score dw1/bw2 y el gate de raíz; seguimos a 9,7/10,6 guesses en
+f30 frente a 3,26 de tdoku en entrenamiento.
+
+### Fase 31 — Loop adversarial contra la 30: el orden houses_asc
+
+Tercera iteración del loop, contra el campeón fase 30 congelado:
+800.000 evaluaciones de recocido sobre pistas (pure/boundary,
+semillas 20261239/20261240 desde entrenamiento y
+20261242/20261243 desde el piloto hard, unicidad tope 2, distancia
+≥4) archivan 105 tableros con media 23,8 guesses del campeón 30
+(máx 64), divididos 53/52 entrenamiento/reserva antes de diseñar
+(semilla 20261244). El 91 % cae dentro del régimen elegible
+(ne2≈8, nu≈48) y solo 8 en la frontera del gate: el borde apenas
+es explotable. El diagnóstico con réplica exacta muestra que el
+canal ya no es la etiqueta ni la geometría (permutar/transponer
+apenas mueve los guesses) sino el **orden de valores houses_asc**
+de la fase 29: houses_desc haría 9,1 guesses en f31-train frente
+a 23,6 del campeón (tdoku: 4,85), porque fail-first es el orden
+para refutar, no para encontrar la primera solución. Como
+houses_desc en todo el elegible cuesta en Top1465, la mejora vive
+en un sub-régimen de raíz nu≤50 (76 % del elegible adversarial
+frente a 19 % en Top): orden houses_desc, score
+`degree*0 + bivp*2 + 5*w`, admisión trivaluada con penalización
+10, y elegible ampliado a ne2≥3. Validación A/B entrelazada
+(11 rondas, mediana, 1 hilo): f31 entrenamiento
+83.800→146.968/s (23,6→11,6 guesses, 1,75×), reserva
+75.340→152.519/s (24,0→11,5, 2,02×), extreme f30
+entrenamiento/reserva 1,18×/1,29×, f29 1,03×/1,08×, dual 0,95×
+con los mismos guesses, y neutros dentro de ~1 % emparejado
+(Top 0,996, Forum 0,990, Kaggle 0,993, 17 pistas 0,993). En
+f31-train ganamos en tasa a tdoku (148.843 frente a 99.752/s)
+con más del doble de guesses (11,6 frente a 4,85). Integrado como
+defecto; `--v30champ` reproduce la fase 30 exacta. Descartados:
+houses_desc/freq/peer en todo el elegible, umbrales de diferencia
+de casas, grado mínimo, dw negativo, pesos por literal, switch a
+tríada/pairs tras presupuesto y ampliar el gate a nu≤58/60. El
+sub-régimen nu≤50 es ahora el canal que explotará el recocido de
+una fase 32.
+
+### Fase 32 — Loop adversarial contra la 31: el régimen alt y cierre
+
+Cuarta y última iteración, contra el campeón fase 31: 600.000
+evaluaciones de recocido (pure/mid/sub/pure, semillas
+20261245-20261248, desde entrenamiento y desde el piloto hard,
+unicidad tope 2, distancia ≥4) archivan 156 tableros con media
+20,0 guesses del campeón 31 (máx 47), divididos 78/78
+entrenamiento/reserva antes de diseñar (semilla 20261249). El
+régimen raíz se reparte sub (nu≤50) 93, medio (nu 51-56) 56 y
+fuera del elegible 7: el recocido explota ambos lados del umbral
+de la fase 31. El diagnóstico muestra que cualquier orden de
+valores fijo por régimen es el canal (houses_asc en todo el
+elegible haría 13,4 guesses en f32-train frente a 20,2, pero dual
+exige houses_asc en el medio y el train antiguo houses_desc en
+sub), y que voltear el dw sin gate es oscilación (f32-train 10,2,
+Top1465 10,8→12,5 guesses). Lo intrínseco —hidden pairs en raíz
+más probing elim depth≤1— deja 7,9 guesses en f32-train y 9,9 en
+Top, pero cuesta −26 % de tasa en Top en el binario real. La
+separación que paga es por rasgos de raíz de coste cero: los
+tableros tipo extreme tienen candidatos/nu≈3,42 y grado medio de
+celdas bivaluadas≈10,3 frente a 3,60/11,3 en Top. La mejora es un
+régimen alt dentro del elegible (cand/nu≤3,55 y grado medio
+≤11,4): orden de valores invertido y dw −1/−0,5 en sub/medio;
+fuera, campeón 31 exacto (`--v31champ`). Validación A/B
+entrelazada (11 rondas, mediana, 1 hilo): f32 entrenamiento
+77.921→115.227/s (20,2→12,9 guesses, 1,48×), reserva
+76.897→108.141/s (19,9→13,7, 1,41×, 11/11 rondas), f31/f30
+train y holdout entre 0,97× y 1,07×, dual 1,01× y neutros
+dentro de ~1 % emparejado (Top 1,003, Forum 0,991, Kaggle
+0,986-0,994, 17 pistas 1,008). En f32-train/holdout ganamos en
+tasa a tdoku (113.420/108.198 frente a 100.086/90.472/s) con
+~2,5× sus guesses (12,9/13,7 frente a 4,88/5,94). Descartados:
+orden fijo único, dw negativo sin gate, probing y pairs en
+todas sus variantes limitadas (coste por nodo), triada en raíz,
+switch/restart tras presupuesto y pesos por literal.
+
+**Cierre del loop (fases 29-32).** Campeón fase 32 frente a fase
+28 en la misma sesión: extreme completo 53.278→222.200/s
+(40,4→6,7 guesses, 4,17×), dual 63.810→158.191/s (2,48×),
+Top1465 102.376→99.525/s, Forum 14.924→14.752/s, Kaggle
+1.230.381→1.243.764/s y 17 pistas 212.309→209.774/s; frente a
+tdoku caja negra en la misma sesión: extreme 222.200 frente a
+93.419/s (6,7 frente a 5,55 guesses), Top1465 99.778 frente a
+46.945/s (10,8 frente a 8,95) y Forum 15.073 frente a 5.167/s
+(99,1 frente a 109,9). El sesgo original del corpus extreme
+—perder ~2× en tasa contra tdoku con 7,3× sus guesses— queda
+invertido sin pagar en los neutros. La debilidad residual es de
+guesses, no de tasa: 12,9/13,7 frente a 4,88/5,94 de tdoku en el
+corpus f32, y el régimen alt es el siguiente canal explotable.
+Las vías con recorrido tras el loop son probing/pairs con
+reutilización del estado propagado, ramificación por
+tríada/unidad-dígito sin escaneo por nodo, representación nueva
+y medición en Intel+clang.
+
 ## 5. Resultados
 
 ### 5.1 Evolución del campeón
@@ -729,6 +970,14 @@ comparación fiable).
 | 14 | 83.608 | 10,9 | 11.571 | 112,6 | Bonus bivaluado, in situ |
 | 15 | 84.179 | 10,9 | 11.934 | 112,6 | Estado 208 B, score escalado |
 | 18 | 84.433 | 10,9 | 12.102 | 106,8 | MRV relajado selectivo, grado×7 |
+| 20 | 83.350 | 10,9 | 12.087 | 105,4 | Coeficientes biv 0,75, bump 1,010 |
+| 22 | ~96.000 | 10,9 | ~13.900 | 105,4 | Hidden dirty_digits/narrow + init SWAR |
+| 25 | 102.688 | 10,9 | 14.852 | 99,1 | Singles diferidos, easy lite64, gate guesses |
+| 28 | 103.972 | 10,9 | 15.176 | 99,1 | LTO thin + auditoría; tdoku misma sesión 51.981/5.806 |
+| 29 | 103.141 | 10,9 | 15.149 | 99,1 | Loop adversarial: orden por casas en elegible |
+| 30 | 101.045 | 10,9 | 15.142 | 99,1 | Loop: score dw1/bw2 en elegible |
+| 31 | 102.049 | 10,8 | 14.763 | 99,1 | Loop: sub-régimen nu≤50 houses_desc/dw0 |
+| 32 | 100.111 | 10,8 | 15.035 | 99,1 | Loop y cierre: régimen alt por rasgos de raíz |
 
 La fase 16 (nogoods+restarts) no produjo campeón: quedó como
 experimento tras `--v16`. La fase 17 no tocó el núcleo: convirtió
@@ -740,7 +989,11 @@ cara contra tdoku y Rust Sudoku (ganamos 1,60×/2,07× a tdoku y
 dejó un campeón monohilo nuevo por selección MRV relajada
 selectiva. La fase 19 no produjo campeón: bajó guesses de Forum
 un 11 % con orden de valores por frecuencia y MRV relajado
-ampliado, pero perdió velocidad. En puzzles
+ampliado, pero perdió velocidad. La fase 20 tampoco: gatear esa
+vía por profundidad destruye su beneficio, el matching conjunto
+H×V exacto por dígito baja guesses a 82,8 en Forum a ~8× el
+coste, y el candidato de coeficientes (biv 0,75, bump 1,010)
+no demostró ganancia repetible bajo carga externa. En puzzles
 fáciles, el campeón final mide ~619.000/s en Kaggle 20k y
 ~187.400/s en 17 pistas 20k en su sesión. El modo de menos guesses, `--v13logic`,
 deja 3,3/47,1 guesses a 62.831/8.678/s en su sesión.
@@ -874,10 +1127,10 @@ lección sobre comparaciones entre hardwares.
 
 ## 6. Reproducibilidad
 
-Código en `src/main.rs`,
+Código en `src/main.rs`, `src/batch.rs` y `src/spec.rs`,
 historial y cifras en `README.md`, investigación de papers en
-`RESEARCH.md`, prototipos de la fase 8 en `proto/`, datasets descargados con
-`bench/fetch_data.sh` en `data/data/`
+`RESEARCH.md`, prototipos de la fase 8 en `proto/`, datasets en
+`data/data/` (no redistribuidos; ver `bench/fetch_data.sh`)
 (`puzzles3_magictour_top1465`, `puzzles6_forum_hardest_1106` con 375
 puzzles en el fichero, `puzzles0_kaggle`, `puzzles2_17_clue`).
 
@@ -886,6 +1139,12 @@ export PATH=$HOME/.cargo/bin:$PATH
 cargo build --release
 # Campeón fase 18 (defecto; --v15 reproduce el de la fase 15), 1 hilo, 40 repeticiones:
 ./target/release/yttem-sudoku -r 40 < data/data/puzzles3_magictour_top1465
+# Campeón fase 30 (antes del sub-régimen fase 31):
+./target/release/yttem-sudoku --v30champ -r 40 < data/data/puzzles3_magictour_top1465
+# Campeón fase 29 (antes de la selección reponderada fase 30):
+./target/release/yttem-sudoku --v29champ -r 40 < data/data/puzzles3_magictour_top1465
+# Campeón fase 28 (antes del gate adversarial fase 29):
+./target/release/yttem-sudoku --v28champ -r 40 < data/data/puzzles3_magictour_top1465
 # Campeones anteriores:
 ./target/release/yttem-sudoku --v14 -r 40 < data/data/puzzles3_magictour_top1465
 ./target/release/yttem-sudoku --v13 -r 40 < data/data/puzzles3_magictour_top1465

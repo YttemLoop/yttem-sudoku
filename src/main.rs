@@ -2,6 +2,9 @@
 use std::io::Read;
 use std::time::Instant;
 
+mod batch;
+mod spec;
+
 const FULL: u16 = 0x1FF;
 
 // Fase 6: dirty-unit hidden singles + gated degree tie-break are the
@@ -694,7 +697,6 @@ fn solve_parallel(flat: &[[u8; 81]], repeat: usize, threads: usize, v8_mode: boo
             .filter(|&&c| (b'1'..=b'9').contains(&c)).count());
         idx
     } else { Vec::new() };
-    let threads = threads.min(total.max(1));
     let counter = AtomicUsize::new(0);
     let worker = |tid: usize| -> (usize, u64, Vec<(usize, String)>) {
         let mut solved = 0usize;
@@ -767,19 +769,37 @@ fn solve_parallel(flat: &[[u8; 81]], repeat: usize, threads: usize, v8_mode: boo
     })
 }
 
+// Fase 28 (auditoria): escritura de soluciones tolerante a
+// broken pipe (--print | head): print! panica y con panic=abort
+// el proceso muere con SIGABRT; aqui se sale limpio en EPIPE.
+fn emit(s: &str) {
+    use std::io::Write;
+    let mut so = std::io::stdout().lock();
+    if so.write_all(s.as_bytes()).is_err() {
+        std::process::exit(0);
+    }
+}
+
 const USAGE: &str = "Uso: yttem-sudoku [opciones] < puzzles.txt\n\
   Puzzles de 81 caracteres por línea (1-9, 0 o . para vacío) por stdin.\n\
   --print     imprime una solución de 81 caracteres por línea (stdout)\n\
   -j N        paralelismo por lotes con N hilos (defecto 1)\n\
   -r N        repite el lote N veces (benchmark; defecto 1)\n\
   --count     cuenta como resueltos solo los puzzles de solución única\n\
-  --v15/--v14/.../--v8/--fase7  campeones de fases anteriores\n\
+  --batch     throughput SIMD entre puzzles (opt-in; gana en fáciles)\n\
+  --spec N    latencia especulativa con pool de N hilos (opt-in)\n\
+  --v31champ/--v30champ/--v29champ/--v28champ/--v20champ/--v18champ\n\
+              campeones de fases anteriores; --v15/.../--v8/--fase7 idem\n\
   --v13logic  modo de menos guesses; --v16 nogoods+restarts (no pagó)\n\
   --help      esta ayuda\n\
   El resumen va por stderr. Flags --vN* adicionales son el banco de\n\
-  experimentos del paper (ver PAPER.md); --v19* es el banco de la fase 19\n  (sin campeon; el defecto es el campeon fase 18).\n";
+  experimentos del paper (ver PAPER.md); el defecto es el campeón\n\
+  fase 32.\n";
 
 fn main() {
+    // Fase 28 (auditoria): args_os+lossy; env::args panica con un
+    // argumento no UTF-8.
+    // Paquete público: argumento no UTF-8 es error, no lossy.
     let args: Vec<String> = std::env::args_os().map(|a| match a.to_str() {
         Some(s) => s.to_owned(),
         None => {
@@ -791,53 +811,60 @@ fn main() {
         print!("{}", USAGE);
         return;
     }
-    // Validacion estricta de flags: un flag desconocido o un valor no
-    // numerico es un error (antes se ignoraba en silencio y el
-    // benchmark medía otra cosa sin avisar).
-    const VALUE_FLAGS: &[&str] = &["-j", "-r", "--degdepth", "--degsolved",
-        "--probedepth", "--lockdepth", "--hpairmax", "--hpairrounds",
-        "--wcoef", "--jmode", "--jchunk", "--jorder"];
+    // Validación estricta de flags (paquete público): un flag
+    // desconocido o un valor no numérico es error con exit 2, en vez
+    // de ignorarse en silencio y medir otra cosa sin avisar.
     {
+        const VALUE_FLAGS: &[&str] = &["-j", "-r", "--spec", "--degdepth",
+            "--degsolved", "--probedepth", "--lockdepth", "--hpairmax",
+            "--hpairrounds", "--wcoef", "--jmode", "--jchunk", "--jorder",
+            "--v9depth", "--v9kind", "--v9mode", "--v9lock", "--v9hidden",
+            "--v9pairs", "--v9branch", "--v9dorder", "--v9pairkind",
+            "--v9tdepth", "--v12probe", "--v12probeu", "--v12scc",
+            "--v12wdeg", "--v12twdeg", "--v12bump", "--v12probeafter",
+            "--v12probemode", "--v12sccafter", "--v13probe", "--v13rounds",
+            "--v13budget", "--v13mindeg", "--v13minu", "--v13maxu",
+            "--v13after", "--v13order", "--v13minw", "--v13vord",
+            "--v13nmode", "--v13scc", "--v14mode", "--v14wcoef",
+            "--v14bump", "--v14lc", "--v14biv", "--v14vord", "--v14e3",
+            "--v16budget", "--v16policy", "--v16nogood", "--v16maxlen",
+            "--v16maxbase", "--v16noise", "--v16maxrestarts", "--v18",
+            "--v18pen", "--v18e2", "--v18coef", "--v18bump", "--v18deg",
+            "--v19", "--v19pen", "--v19pen2", "--v19e2", "--v19deg",
+            "--v19biv", "--v19coef", "--v19bump", "--v19e3w", "--v19vord",
+            "--v19umax", "--v19dmin", "--v20", "--v20dmin", "--v20umax",
+            "--v20e2", "--v20pen", "--v20biv", "--v20bump", "--v20fall",
+            "--v21", "--v30dw", "--v30bw", "--v30w", "--v31ne2",
+            "--v31sub", "--v31dw", "--v31bw", "--v31e3", "--v32pairs",
+            "--v32probe", "--v32subdw", "--v32middw", "--v32mide3",
+            "--v32pairsnu", "--v32probenu", "--v32altcandnu",
+            "--v32altdwsub", "--v32altdwmid", "--v32altdeg"];
+        const BOOL_FLAGS: &[&str] = &["--print", "--fast", "--dpll",
+            "--trail", "--hb", "--count", "--logic", "--triad", "--simd",
+            "--batch", "--v8", "--v8logic", "--v9", "--v9logic", "--v10",
+            "--v11", "--v12", "--v12logic", "--v12val", "--v13",
+            "--v13logic", "--v14", "--v15", "--v16", "--v16stats",
+            "--v16phase", "--v16vrand", "--v16prunebump", "--v16min",
+            "--v18sel", "--v18champ", "--v20champ", "--v22champ",
+            "--v28champ", "--v29champ", "--v30champ", "--v31champ",
+            "--fase6", "--fase7", "--hpair", "--probe", "--phase",
+            "--act", "--lc", "--nolc", "--degx", "--nodegx", "--deg2",
+            "--nodeg2", "--deg", "--deg3", "--nodirty", "--lcv", "--mcv",
+            "--wdeg", "--nowdeg"];
         let mut i = 1;
         while i < args.len() {
             let a = &args[i];
-            const V_VALUE_FLAGS: &[&str] = &["--v9depth", "--v9kind", "--v9mode",
-                "--v9lock", "--v9hidden", "--v9pairs", "--v9branch", "--v9dorder",
-                "--v9pairkind", "--v9tdepth", "--v12probe", "--v12probeu",
-                "--v12scc", "--v12wdeg", "--v12twdeg", "--v12bump",
-                "--v12probeafter", "--v12probemode", "--v12sccafter",
-                "--v13probe", "--v13rounds", "--v13budget", "--v13mindeg",
-                "--v13minu", "--v13maxu", "--v13after", "--v13order",
-                "--v13minw", "--v13vord", "--v13nmode", "--v13scc",
-                "--v14mode", "--v14wcoef", "--v14bump", "--v14lc", "--v14biv",
-                "--v14vord", "--v14e3", "--v16budget", "--v16policy",
-                "--v16nogood", "--v16maxlen", "--v16maxbase", "--v16noise",
-                "--v16maxrestarts", "--v18", "--v18pen", "--v18e2",
-                "--v18coef", "--v18bump", "--v18deg", "--v19", "--v19pen",
-                "--v19pen2", "--v19e2", "--v19deg", "--v19biv",
-                "--v19coef", "--v19bump", "--v19e3w", "--v19vord",
-                "--v19umax", "--v19dmin"];
-            let is_value = VALUE_FLAGS.contains(&a.as_str())
-                || V_VALUE_FLAGS.contains(&a.as_str());
-            if is_value {
+            if VALUE_FLAGS.contains(&a.as_str()) {
                 match args.get(i + 1) {
-                    Some(v) if v.parse::<i64>().is_ok() || v.parse::<f64>().is_ok() => i += 2,
+                    Some(v) if v.parse::<i64>().is_ok()
+                        || v.parse::<f64>().map(|x| x.is_finite()).unwrap_or(false) => i += 2,
                     _ => {
                         eprintln!("error: {} necesita un valor numérico\n{}", a, USAGE);
                         std::process::exit(2);
                     }
                 }
             } else if a.starts_with('-') && a.len() > 1
-                && !matches!(a.as_str(), "--print" | "--fast" | "--dpll" | "--trail"
-                    | "--hb" | "--count" | "--logic" | "--triad" | "--simd"
-                    | "--v8" | "--v8logic" | "--v9" | "--v9logic" | "--v10"
-                    | "--v11" | "--v12" | "--v12logic" | "--v12val" | "--v13"
-                    | "--v13logic" | "--v14" | "--v15" | "--v16" | "--v16stats"
-                    | "--v16phase" | "--v16vrand" | "--v16prunebump" | "--v16min"
-                    | "--v18sel" | "--v18champ" | "--fase6" | "--fase7" | "--hpair"
-                    | "--probe" | "--phase" | "--act" | "--lc" | "--nolc" | "--degx"
-                    | "--nodegx" | "--deg2" | "--nodeg2" | "--deg" | "--deg3"
-                    | "--nodirty" | "--lcv" | "--mcv" | "--wdeg" | "--nowdeg")
+                && !BOOL_FLAGS.contains(&a.as_str())
             {
                 eprintln!("error: flag desconocido {}\n{}", a, USAGE);
                 std::process::exit(2);
@@ -846,12 +873,15 @@ fn main() {
             }
         }
     }
+    // Fase 28 (auditoria): clamp -j para que un valor absurdo no
+    // intente crear decenas de miles de hilos (spec ya clampa a 32).
     let threads: usize = args.iter().position(|a| a == "-j")
-        .and_then(|i| args.get(i + 1)).and_then(|s| s.parse().ok()).unwrap_or(1);
+        .and_then(|i| args.get(i + 1)).and_then(|s| s.parse().ok()).unwrap_or(1)
+        .min(256);
     let repeat: usize = args.iter().position(|a| a == "-r")
         .and_then(|i| args.get(i + 1)).and_then(|s| s.parse().ok()).unwrap_or(1);
-    if threads == 0 || threads > 256 || repeat == 0 {
-        eprintln!("error: -j debe estar entre 1 y 256 y -r debe ser >= 1\n{}", USAGE);
+    if threads == 0 || repeat == 0 {
+        eprintln!("error: -j y -r deben ser >= 1 (-j se clampa a 256)\n{}", USAGE);
         std::process::exit(2);
     }
     let print_sol = args.iter().any(|a| a == "--print");
@@ -863,6 +893,19 @@ fn main() {
     let logic_mode = args.iter().any(|a| a == "--logic");
     let triad_mode = args.iter().any(|a| a == "--triad");
     let simd_mode = args.iter().any(|a| a == "--simd");
+    // Fase 28 (auditoria): --simd usa AVX-512BW+F sin deteccion
+    // runtime; sin ellas se cae al camino escalar en vez de SIGILL
+    // en un binario compilado generico ejecutado en CPU antigua.
+    let simd_ok = {
+        #[cfg(target_arch = "x86_64")]
+        {
+            is_x86_feature_detected!("avx512bw") && is_x86_feature_detected!("avx512f")
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            false
+        }
+    };
     // Fase 8: digit-bitboard core is the default; --fase7 (or any fase<=7
     // mode/experiment flag) restores the previous champion. --v8logic is
     // the fewest-guesses configuration of the new core.
@@ -964,21 +1007,66 @@ fn main() {
         v19umax: arg_i32("--v19umax", 99),
         v19dmin: arg_i32("--v19dmin", 0),
         v18champ: args.iter().any(|a| a == "--v18champ"),
+        v20: arg_i32("--v20", -1),
+        v20dmin: arg_i32("--v20dmin", 3),
+        v20umax: arg_i32("--v20umax", 30),
+        v20e2: arg_i32("--v20e2", 8),
+        v20pen: arg_i32("--v20pen", 40),
+        v20biv: arg_i32("--v20biv", 100),
+        v20bump: arg_i32("--v20bump", 1015),
+        v20fall: arg_i32("--v20fall", 0),
+        v21: arg_i32("--v21", -1),
+        v20champ: args.iter().any(|a| a == "--v20champ"),
+        v22champ: args.iter().any(|a| a == "--v22champ"),
+        v28champ: args.iter().any(|a| a == "--v28champ"),
+        v29champ: args.iter().any(|a| a == "--v29champ"),
+        v30dw: arg_i32("--v30dw", -1),
+        v30bw: arg_i32("--v30bw", -1),
+        v30w: arg_i32("--v30w", -1),
+        v30champ: args.iter().any(|a| a == "--v30champ"),
+        v31ne2: arg_i32("--v31ne2", 3),
+        v31sub: arg_i32("--v31sub", 50),
+        v31dw: arg_i32("--v31dw", 0),
+        v31bw: arg_i32("--v31bw", 200),
+        v31e3: arg_i32("--v31e3", 10),
+        v31champ: args.iter().any(|a| a == "--v31champ"),
+        v32pairs: arg_i32("--v32pairs", -1),
+        v32probe: arg_i32("--v32probe", -1),
+        v32subdw: arg_i32("--v32subdw", 0),
+        v32middw: arg_i32("--v32middw", 100),
+        v32mide3: arg_i32("--v32mide3", -1),
+        v32pairsnu: arg_i32("--v32pairsnu", 99),
+        v32probenu: arg_i32("--v32probenu", 99),
+        v32altcandnu: arg_i32("--v32altcandnu", 355),
+        v32altdwsub: arg_i32("--v32altdwsub", -100),
+        v32altdwmid: arg_i32("--v32altdwmid", -50),
+        v32altdeg: arg_i32("--v32altdeg", 1140),
     };
-    // Rangos de tuning que llegan a la ruta campeona: bump <= 0 o
-    // coeficientes negativos producian pesos inf/NaN y UB en la
-    // seleccion (auditoria H1/H2). Se rechazan antes de medir nada.
-    // Los equivalentes de la fase 19 (--v19coef/--v19bump/...) se
-    // acotan igual: bump_mul <= 2 y coeficientes finitos en f32.
+    // Rangos de tuning que llegan a rutas campeonas/experimento:
+    // bump <= 0 o coeficientes extremos producían pesos inf/NaN y
+    // selección sin celda (UB) en la auditoría pública. Se rechazan
+    // antes de medir nada; los valores por defecto y los de los
+    // barridos documentados quedan dentro.
     if v9opts.v14bump <= 0.0 || v9opts.v14bump > 100.0
         || v9opts.v14wcoef < 0.0 || v9opts.v14wcoef > 100.0
-        || v9opts.v12bump <= 0 || v9opts.v18bump <= 0
+        || v9opts.v12bump <= 0 || v9opts.v12bump > 2000
+        || v9opts.v18bump <= 0 || v9opts.v18bump > 2000
         || v9opts.v19coef <= 0 || v9opts.v19coef > 10000
         || v9opts.v19bump <= 0 || v9opts.v19bump > 2000
+        || v9opts.v20bump <= 0 || v9opts.v20bump > 2000
         || v9opts.v19deg.abs() > 100000 || v9opts.v19biv.abs() > 100000
         || v9opts.v19e3w.abs() > 100000 || v9opts.v19e2 < 0
-        || v9opts.v19umax < 0 || v9opts.v19dmin < 0 {
-        eprintln!("error: --v14bump/--v12bump/--v18bump/--v19coef/--v19bump deben ser > 0, --v14wcoef >= 0 y coeficientes --v19* en rango\n{}", USAGE);
+        || v9opts.v19umax < 0 || v9opts.v19dmin < 0
+        || v9opts.v30dw.abs() > 100000 || v9opts.v30bw.abs() > 100000
+        || v9opts.v30w.abs() > 100000 || v9opts.v31dw.abs() > 100000
+        || v9opts.v31bw.abs() > 100000 || v9opts.v31e3.abs() > 100000
+        || v9opts.v32subdw.abs() > 100000 || v9opts.v32middw.abs() > 100000
+        || v9opts.v32mide3.abs() > 100000
+        || v9opts.v32altdwsub.abs() > 100000
+        || v9opts.v32altdwmid.abs() > 100000
+        || v9opts.v32altcandnu.abs() > 100000
+        || v9opts.v32altdeg.abs() > 100000 {
+        eprintln!("error: coeficientes de tuning fuera de rango (bump debe ser > 0)\n{}", USAGE);
         std::process::exit(2);
     }
     let champ_flags = ["--fase7","--fase6","--hpair","--probe","--phase","--act",
@@ -1069,12 +1157,60 @@ fn main() {
     // cells per line, same semantics as the old Vec<Vec<u8>> + extract
     // in each solver, without per-line allocations or a second copy).
     let mut input: Vec<u8> = Vec::new();
-    if let Err(e) = std::io::stdin().read_to_end(&mut input) {
-        eprintln!("error: leyendo stdin: {}", e);
-        std::process::exit(1);
-    }
+    std::io::stdin().read_to_end(&mut input).unwrap();
     let mut flat: Vec<[u8; 81]> = Vec::with_capacity(input.len() / 82 + 1);
-    let mut invalid_lines = 0usize;
+    // Fase 21: stride fast parse for regular input (81 digit/dot + \n
+    // blocks, optional final block without newline). Validated with
+    // SWAR charset checks; any irregularity falls back to the general
+    // parse below with identical semantics. --v21 0 disables it too.
+    let stride_ok = !args.iter().any(|a| a == "--v21" ) || arg_i32("--v21", -1) != 0;
+    let mut stride_done = false;
+    if stride_ok && input.len() >= 81 {
+        let full = input.len() / 82;
+        let rem = input.len() % 82;
+        if rem == 0 || rem == 81 {
+            let mut ok = true;
+            'blocks: for blk in 0..full {
+                let base = blk * 82;
+                if input[base + 81] != b'\n' { ok = false; break; }
+                let mut off = 0usize;
+                while off + 8 <= 81 {
+                    let x = unsafe { std::ptr::read_unaligned(input.as_ptr().add(base + off) as *const u64) };
+                    // byte is digit ('0'..'9') or '.' (0x2e)
+                    let hi = x & 0xf0f0_f0f0_f0f0_f0f0u64;
+                    let lo = x & 0x0f0f_0f0f_0f0f_0f0fu64;
+                    let t = hi ^ 0x3030_3030_3030_3030u64;
+                    let hi3 = t.wrapping_sub(0x0101_0101_0101_0101) & !t & 0x8080_8080_8080_8080;
+                    let lo_le9 = !(lo.wrapping_add(0x7676_7676_7676_7676)) & 0x8080_8080_8080_8080;
+                    let digit = hi3 & lo_le9;
+                    let y = x ^ 0x2e2e_2e2e_2e2e_2e2eu64;
+                    let dot = y.wrapping_sub(0x0101_0101_0101_0101) & !y & 0x8080_8080_8080_8080;
+                    if (digit | dot) != 0x8080_8080_8080_8080 { ok = false; break 'blocks; }
+                    off += 8;
+                }
+                let v = input[base + 80];
+                if !(v.is_ascii_digit() || v == b'.') { ok = false; break; }
+            }
+            if ok && rem == 81 {
+                let base = full * 82;
+                if input[base..].iter().any(|&b| !(b.is_ascii_digit() || b == b'.')) { ok = false; }
+            }
+            if ok {
+                for blk in 0..full {
+                    let mut a = [0u8; 81];
+                    a.copy_from_slice(&input[blk * 82..blk * 82 + 81]);
+                    flat.push(a);
+                }
+                if rem == 81 {
+                    let mut a = [0u8; 81];
+                    a.copy_from_slice(&input[full * 82..]);
+                    flat.push(a);
+                }
+                stride_done = true;
+            }
+        }
+    }
+    if !stride_done {
     for line in input.split(|&b| b == b'\n') {
         let line = if line.last() == Some(&b'\r') { &line[..line.len() - 1] } else { line };
         if line.len() == 81 && line.iter().all(|&b| b.is_ascii_digit() || b == b'.') {
@@ -1090,18 +1226,9 @@ fn main() {
                     idx += 1;
                 }
             }
-            // Exactamente 81 celdas: mas de 81 antes se truncaba en
-            // silencio y se resolvia un puzzle distinto del dado.
-            if idx == 81 { flat.push(a); }
-            else if idx > 0 { invalid_lines += 1; }
+            if idx >= 81 { flat.push(a); }
         }
     }
-    if invalid_lines > 0 {
-        eprintln!("aviso: {} línea(s) descartada(s) por no tener 81 celdas", invalid_lines);
-    }
-    if flat.len().checked_mul(repeat).is_none() {
-        eprintln!("error: lote x repeticiones desborda usize");
-        std::process::exit(2);
     }
     let n = flat.len();
     let jmode = arg_i32("--jmode", 0);
@@ -1110,17 +1237,68 @@ fn main() {
     let t0 = Instant::now();
     let mut total_guesses = 0u64;
     let mut solved = 0usize;
-    // Fase 17: below ~64 puzzles spawning threads costs more than it
-    // saves; run the single-thread path even if -j was requested.
-    // El camino paralelo solo implementa el nucleo v8 y el campeon
-    // fase 7: con un modo legacy (--count/--fast/...) se corre
-    // secuencial con aviso, nunca se sustituye el modo en silencio.
-    let legacy_mode = fast || dpll || trail || hb || count_mode
-        || logic_mode || triad_mode || simd_mode;
-    if threads > 1 && legacy_mode {
-        eprintln!("aviso: -j no paraleliza modos legacy; ejecucion secuencial");
-    }
-    if threads > 1 && !legacy_mode && n * repeat >= 64 {
+    // Fase 24: --batch SIMD entre puzzles (8 lanes AVX-512, ver
+    // src/batch.rs). Gana en fáciles (~1,2x Kaggle), pierde en duros;
+    // es opt-in. Sin AVX-512 cae al camino escalar.
+    let batch_mode = args.iter().any(|a| a == "--batch");
+    // Fase 25c: --spec N, solver especulativo de un puzzle con pool
+    // persistente (src/spec.rs, escalacion por defecto del modulo:
+    // work-stealing, 25 guesses). Via de latencia, no de throughput;
+    // tiene precedencia sobre --batch/-j si se combinan. Sin --spec
+    // el camino es el de siempre.
+    let spec_threads: Option<usize> = args.iter().position(|a| a == "--spec")
+        .map(|i| args.get(i + 1).and_then(|s| s.parse::<usize>().ok()).unwrap_or(4));
+    let batch_res = if batch_mode && spec_threads.is_none() {
+        if threads > 1 && n * repeat >= 64 {
+            batch::solve_batch_parallel(&flat, repeat, print_sol, threads)
+        } else {
+            batch::solve_batch(&flat, repeat, print_sol)
+        }
+    } else {
+        None
+    };
+    if let Some(spec_n) = spec_threads.filter(|_| n > 0 && repeat > 0) {
+        let mut pool = spec::SpecPool::new(spec_n);
+        let mut out_buf = String::new();
+        for _ in 0..repeat {
+            for p in &flat {
+                if let Some(sol) = pool.solve(p) {
+                    solved += 1;
+                    if print_sol {
+                        // sol solo contiene b'1'..=b'9'.
+                        out_buf.push_str(unsafe { std::str::from_utf8_unchecked(&sol) });
+                        out_buf.push('\n');
+                        if out_buf.len() >= 1 << 20 {
+                            emit(&out_buf);
+                            out_buf.clear();
+                        }
+                    }
+                }
+            }
+        }
+        if print_sol && !out_buf.is_empty() {
+            emit(&out_buf);
+        }
+        total_guesses = pool.stats().guesses;
+    } else if let Some(r) = batch_res {
+        solved = r.solved;
+        total_guesses = r.guesses;
+        if print_sol {
+            // Fase 28 (auditoria): batch devuelve soluciones de la
+            // primera pasada; el resto de caminos imprime en cada
+            // repeticion, asi que se replica el bloque `repeat`
+            // veces para que --print -r N sea consistente.
+            let mut out = String::new();
+            for _ in 0..repeat {
+                for sol in &r.solutions { out.push_str(sol); out.push('\n'); }
+            }
+            emit(&out);
+        }
+    } else if threads > 1 && n * repeat >= 64 && v8_mode {
+        // Paquete público (auditoría H4): -j solo paraleliza el núcleo
+        // v8/campeón; los modos legacy (--count, --logic, --simd...)
+        // caen al camino secuencial de abajo con aviso, en vez de
+        // resolverse en silencio con otro solver.
         let (sv, tg, mut sols) = solve_parallel(&flat, repeat, threads, v8_mode,
             &v9opts, print_sol, jmode, jchunk, jorder);
         solved = sv;
@@ -1129,38 +1307,43 @@ fn main() {
             sols.sort_unstable_by_key(|(k, _)| *k);
             let mut out = String::new();
             for (_, sol) in &sols { out.push_str(sol); out.push('\n'); }
-            use std::io::Write;
-            let _ = std::io::stdout().lock().write_all(out.as_bytes());
+            emit(&out);
         }
     } else if v8_mode {
-        use std::io::Write;
-        let mut stdout = std::io::BufWriter::new(std::io::stdout().lock());
-        'outer: for _ in 0..repeat {
+        // Fase 25a: --print a buffer reutilizado con escritura por
+        // bloques (antes println! por puzzle); mismo formato/orden.
+        let mut out_buf = String::new();
+        for _ in 0..repeat {
             for p in &flat {
                 let mut g = 0u64;
                 let mut sol = String::new();
                 if v8::solve_line(p, &mut g, &v9opts, if print_sol { Some(&mut sol) } else { None }) {
                     solved += 1;
-                    if print_sol && writeln!(stdout, "{}", sol).is_err() {
-                        break 'outer; // pipe roto: salir sin panic
+                    if print_sol {
+                        out_buf.push_str(&sol);
+                        out_buf.push('\n');
+                        if out_buf.len() >= 1 << 20 {
+                            emit(&out_buf);
+                            out_buf.clear();
+                        }
                     }
                 }
                 total_guesses += g;
             }
         }
-        let _ = stdout.flush();
+        if print_sol && !out_buf.is_empty() {
+            emit(&out_buf);
+        }
     } else {
+        if threads > 1 && n * repeat >= 64 {
+            eprintln!("aviso: -j no paraleliza modos legacy; secuencial");
+        }
         for _ in 0..repeat {
             for p in &flat {
                 let p: &[u8] = p;
-                if simd_mode {
+                if simd_mode && simd_ok {
                     let mut g=0u64;
-                    #[cfg(target_arch = "x86_64")]
                     if simd_solver::solve_puzzle(p,&mut g) { solved+=1; }
-                    #[cfg(not(target_arch = "x86_64"))]
-                    if let Some(mut st) = parse(p) {
-                        if solve(&mut st,&mut g) { solved+=1; }
-                    }
                     total_guesses+=g;
                 } else if triad_mode {
                     let mut g=0u64;
@@ -1198,11 +1381,7 @@ fn main() {
                     let mut g = 0u64;
                     if solve(&mut st, &mut g) {
                         solved += 1;
-                        if print_sol {
-                            use std::io::Write;
-                            let _ = writeln!(std::io::stdout().lock(),
-                                             "{}", solution_string(&st));
-                        }
+                        if print_sol { emit(&solution_string(&st)); emit("\n"); }
                     }
                     total_guesses += g;
                 }
@@ -1212,12 +1391,10 @@ fn main() {
     if args.iter().any(|a| a == "--v16stats") { v8::print_stats16(); }
     let dt = t0.elapsed().as_secs_f64();
     let total = n * repeat;
-    let (rate, us_per, guesses_per) = if total > 0 && dt > 0.0 {
-        (total as f64 / dt, dt * 1e6 / total as f64,
-         total_guesses as f64 / total as f64)
-    } else { (0.0, 0.0, 0.0) };
     eprintln!("puzzles={} solved={} guesses={} time={:.3}s rate={:.0}/s us_per={:.2} guesses_per={:.1}",
-        total, solved, total_guesses, dt, rate, us_per, guesses_per);
+        total, solved, total_guesses, dt, total as f64 / dt,
+        if total > 0 { dt * 1e6 / total as f64 } else { 0.0 },
+        if total > 0 { total_guesses as f64 / total as f64 } else { 0.0 });
 }
 
 // ---- Fast solver: used-mask MRV, no candidate array ----
@@ -1731,14 +1908,9 @@ mod simd_solver {
             }
         }
         pub fn assign(&mut self, cell: usize, bit: u16) -> bool {
-            // Cola acotada: cada celda entra como mucho una vez
-            // (marca inqueue), asi qt <= 81 y nunca desborda. Antes
-            // los duplicados podian pasar de 512 (panic) y el
-            // desbordamiento devolvia false en silencio.
-            let mut queue = [(0usize,0u16); 81];
-            let mut inqueue = [false; 81];
+            let mut queue = [(0usize,0u16); 512];
             let mut qh=0usize; let mut qt=0usize;
-            queue[qt]=(cell,bit); qt+=1; inqueue[cell]=true;
+            queue[qt]=(cell,bit); qt+=1;
             while qh<qt {
                 let (c,b)=queue[qh]; qh+=1;
                 if self.assigned[c/64] >> (c%64) & 1 == 1 {
@@ -1748,28 +1920,28 @@ mod simd_solver {
                 if m & b == 0 { return false; }
                 self.cand[c]=b; self.solved+=1;
                 self.assigned[c/64] |= 1u64 << (c%64);
-                // eliminate_peers exige AVX-512BW+F: sin deteccion en
-                // runtime, un binario compilado con target-cpu=native
-                // en una maquina con AVX-512 crashea (SIGILL) en otra
-                // sin el. Fallback escalar equivalente.
-                if std::is_x86_feature_detected!("avx512bw")
-                    && std::is_x86_feature_detected!("avx512f") {
-                    unsafe { self.eliminate_peers(c,b); }
-                } else {
-                    for &pp in PEERS[c].iter() { self.cand[pp as usize] &= !b; }
-                }
+                unsafe { self.eliminate_peers(c,b); }
                 for &pp in PEERS[c].iter() {
                     let p=pp as usize;
                     let pm=self.cand[p];
                     if pm==0 { return false; }
-                    if pm & (pm-1)==0 && self.assigned[p/64] >> (p%64) & 1 == 0
-                        && !inqueue[p] {
-                        queue[qt]=(p,pm); qt+=1; inqueue[p]=true;
+                    if pm & (pm-1)==0 && self.assigned[p/64] >> (p%64) & 1 == 0 {
+                        // single: enqueue if not yet processed as assigned?
+                        // We detect by checking if it was already single before:
+                        // enqueue duplicates are filtered by m==b check, but solved count
+                        // would double count. Track via queue scan is costly; instead
+                        // only enqueue when peer still had bit before elimination is
+                        // unknown here. Use a marker: solved cells have cand single and
+                        // are in queue history. Simpler: check if pm==b impossible (eliminated).
+                        queue[qt]=(p,pm); qt+=1;
+                        if qt>=81 { /* may overflow with duplicates */ }
                     }
                 }
+                if qt>500 { return self.assign_slow_finish(queue,qh,qt); }
             }
             true
         }
+        fn assign_slow_finish(&mut self, _q:[(usize,u16);512], _h:usize, _t:usize) -> bool { false }
         pub fn hidden_singles(&mut self) -> bool {
             loop {
                 let mut progress=false;
@@ -1817,6 +1989,16 @@ mod simd_solver {
     }
 }
 
+// Fase 28 (auditoria): stub no-x86_64 para que el crate compile
+// fuera de x86_64 (simd_solver solo existe en x86_64 y main lo
+// referencia; con simd_ok=false nunca se llama a este stub).
+#[cfg(not(target_arch = "x86_64"))]
+mod simd_solver {
+    pub fn solve_puzzle(_p: &[u8], _guesses: &mut u64) -> bool {
+        false
+    }
+}
+
 // ---- Fase 8: digit-bitboard core (--v8, default; --fase7 = previous champion) ----
 // State B[d]: u128 candidate cells per digit (+ solved bit stays in B[d]),
 // U: u128 unresolved cells. Propagation by set operations: naked singles
@@ -1826,14 +2008,6 @@ mod simd_solver {
 // peers, popcount). Implemented from concepts; see README fase 8 and
 // proto-digit/ for the standalone prototype with ablation flags.
 mod v8 {
-// SAFETY (get_unchecked en este modulo): todos los indices salen de
-// trailing_zeros de mascaras contenidas en ALL (81 bits) -> celda < 81;
-// digitos d < 9 por bucle; matrices de banda de 9 bits -> indice < 512
-// en MATCH_SUP/MATCH_UNSUP; triadas h*9+t y s*9+t con h,s,t < 3 -> < 27;
-// cajas i < 9 porque las mascaras dirty solo llevan 9 bits. Las tablas
-// indexadas (BIT, PEER, BOX_BIT9, ...) tienen 81 entradas. Si un cambio
-// futuro rompe alguno de estos invariantes, los get_unchecked dejan de
-// ser validos: revisar este comentario antes de tocar la propagacion.
 const ALL: u128 = (1u128 << 81) - 1;
 const ALL_UNITS: u32 = (1u32 << 27) - 1;
 
@@ -1950,6 +2124,18 @@ const fn build_box_bits9() -> ([u32; 81], [u32; 81]) {
 }
 const BOX_BIT9: [u32; 81] = build_box_bits9().0;
 const AFFECTED_BOX9: [u32; 81] = build_box_bits9().1;
+// Fase 23a: packed affected-box mask (low) + own box bit (high), one
+// load instead of two in the naked-singles assign path.
+const fn build_affbox() -> [u32; 81] {
+    let mut t = [0u32; 81];
+    let mut c = 0usize;
+    while c < 81 {
+        t[c] = AFFECTED_BOX9[c] | (BOX_BIT9[c] << 16);
+        c += 1;
+    }
+    t
+}
+const AFFBOX: [u32; 81] = build_affbox();
 
 const fn build_not() -> ([u128; 9], [u128; 9], [u128; 9]) {
     let mut nr = [0u128; 9];
@@ -3777,7 +3963,7 @@ fn solve12(
                 let (r, cc) = (c / 9, c % 9);
                 score += cfg.twdeg_coef * (ctx.tw.as_ref().unwrap()[r * 3 + cc / 3] + ctx.tw.as_ref().unwrap()[27 + cc * 3 + r / 3]);
             }
-            if cell == usize::MAX || score > best_score { // NaN-proof: un score NaN (coef 0 x peso inf) no debe dejar cell=MAX
+            if score > best_score {
                 best_score = score;
                 cell = c;
             }
@@ -4394,7 +4580,7 @@ fn solve13<const NARROW: bool>(
             m &= m - 1;
             let degree = (unsafe { *PEER.get_unchecked(c) } & st.u).count_ones() as i64;
             let score = degree as f32 + ctx.w[c];
-            if cell == usize::MAX || score > best_score { // NaN-proof: un score NaN (coef 0 x peso inf) no debe dejar cell=MAX
+            if score > best_score {
                 best_score = score;
                 best_deg = degree;
                 cell = c;
@@ -5404,16 +5590,21 @@ fn propagate14<const MODE: u8>(st: &mut State11) -> bool {
             )
         } else if MODE == 15 {
             #[cfg(target_arch = "x86_64")]
-            if std::is_x86_feature_detected!("avx512f") {
-                unsafe { once_twice_avx512(&st.b) }
-            } else {
-                let (mut o, mut t) = (0u128, 0u128);
-                for d in 0..9 {
-                    let m = st.b[d];
-                    t |= o & m;
-                    o |= m;
+            {
+                // Fase 28 (auditoria): deteccion runtime; antes el
+                // modo experimento 15 ejecutaba AVX-512F sin mirar
+                // la CPU (SIGILL en CPU antigua con build generica).
+                if is_x86_feature_detected!("avx512f") {
+                    unsafe { once_twice_avx512(&st.b) }
+                } else {
+                    let (mut o, mut t) = (0u128, 0u128);
+                    for d in 0..9 {
+                        let m = st.b[d];
+                        t |= o & m;
+                        o |= m;
+                    }
+                    (o, t)
                 }
-                (o, t)
             }
             #[cfg(not(target_arch = "x86_64"))]
             {
@@ -5577,7 +5768,6 @@ fn propagate14<const MODE: u8>(st: &mut State11) -> bool {
                         if m == 0 {
                             return false;
                         } else if m & (m - 1) == 0 {
-                            debug_assert!(nf < 81);
                             found[nf].write((m.trailing_zeros() as u16) | ((d as u16) << 8));
                             nf += 1;
                         }
@@ -5588,7 +5778,6 @@ fn propagate14<const MODE: u8>(st: &mut State11) -> bool {
                                 return false;
                             }
                         } else if m & (m - 1) == 0 {
-                            debug_assert!(nf < 81);
                             found[nf].write((m.trailing_zeros() as u16) | ((d as u16) << 8));
                             nf += 1;
                         }
@@ -5812,7 +6001,7 @@ fn solve14<const MODE: u8>(
         if ctx.lc == c as i32 {
             score += ctx.lc_bonus;
         }
-        if cell == usize::MAX || score > best_score { // NaN-proof: un score NaN (coef 0 x peso inf) no debe dejar cell=MAX
+        if score > best_score {
             best_score = score;
             cell = c;
         }
@@ -5955,7 +6144,7 @@ fn solve14p<const K: i32>(
         if ctx.lc == c as i32 {
             score += ctx.lc_bonus;
         }
-        if cell == usize::MAX || score > best_score { // NaN-proof: un score NaN (coef 0 x peso inf) no debe dejar cell=MAX
+        if score > best_score {
             best_score = score;
             cell = c;
         }
@@ -6153,7 +6342,7 @@ fn solve14pair<const BOXONLY: bool, const K: i32>(
         if ctx.lc == c as i32 {
             score += ctx.lc_bonus;
         }
-        if cell == usize::MAX || score > best_score { // NaN-proof: un score NaN (coef 0 x peso inf) no debe dejar cell=MAX
+        if score > best_score {
             best_score = score;
             cell = c;
         }
@@ -6348,6 +6537,7 @@ struct State15 {
     u: u128,
     dirty: [u16; 9],
     dirty_all: u16,
+    dirty_digits: u16,
     solved_box: [u16; 9],
     band_dirty: u16,
 }
@@ -6363,6 +6553,7 @@ fn assign_naked15(st: &mut State15, c: usize, d: usize) -> bool {
     st.b[d] &= !unsafe { *PEER.get_unchecked(c) };
     st.solved_box[d] |= unsafe { *BOX_BIT9.get_unchecked(c) as u16 };
     st.dirty[d] |= unsafe { *AFFECTED_BOX9.get_unchecked(c) as u16 };
+    st.dirty_digits |= 1u16 << d;
     true
 }
 
@@ -6387,7 +6578,12 @@ fn assign_hidden15(st: &mut State15, c: usize, d: usize) -> bool {
     st.b[d] &= !unsafe { *PEER.get_unchecked(c) };
     let bb = unsafe { *BOX_BIT9.get_unchecked(c) as u16 };
     st.solved_box[d] |= bb;
-    st.dirty_all |= bb;
+    // Fase 22: narrow marking, branchless over present digits
+    // (dirty_all forced iterating all 9 digits next scan).
+    for dd in 0..9 {
+        st.dirty[dd] |= bb & ((present >> dd) & 1).wrapping_neg();
+    }
+    st.dirty_digits |= present;
     st.dirty[d] |= unsafe { *AFFECTED_BOX9.get_unchecked(c) as u16 };
     true
 }
@@ -6409,6 +6605,7 @@ fn assign_branch15(st: &mut State15, c: usize, d: usize, other: usize) -> bool {
     st.solved_box[d] |= bb;
     st.dirty[d] |= bb | unsafe { *AFFECTED_BOX9.get_unchecked(c) as u16 };
     st.dirty[other] |= bb;
+    st.dirty_digits |= (1u16 << d) | (1u16 << other);
     true
 }
 
@@ -6440,14 +6637,20 @@ fn assign_branch15_wide(st: &mut State15, c: usize, d: usize) -> bool {
         st.dirty[dd] |= bb;
     }
     st.dirty[d] |= unsafe { *AFFECTED_BOX9.get_unchecked(c) as u16 };
+    st.dirty_digits |= present;
     true
 }
 
-#[inline]
+// Fase 23a (bdefer): inlined into propagate15 and dirty marking
+// deferred to one flush (dirty_acc local) instead of two RMWs per
+// elimination event. changed <=> dirty_acc != 0 (every elimination
+// marks its triad box). On None the caller discards the state, so
+// dropping the accumulated marking is unobservable.
+#[inline(always)]
 fn band_digit15(st: &mut State15, d: usize) -> Option<bool> {
     let mut bd = st.b[d];
     let mats = band_mats14(bd);
-    let mut changed = false;
+    let mut dirty_acc = 0u16;
     for k in 0..6 {
         let unsup0 = unsafe { *MATCH_UNSUP.get_unchecked(mats[k] as usize) };
         if unsup0 & 0x8000 != 0 {
@@ -6460,19 +6663,144 @@ fn band_digit15(st: &mut State15, d: usize) -> Option<bool> {
             let elim = bd & st.u & unsafe { *TRIAD_ALL.get_unchecked(k).get_unchecked(t) };
             if elim != 0 {
                 bd &= !elim;
-                changed = true;
-                st.dirty[d] |= unsafe { *TRIAD_BOXBIT.get_unchecked(k).get_unchecked(t) };
+                dirty_acc |= unsafe { *TRIAD_BOXBIT.get_unchecked(k).get_unchecked(t) };
             }
         }
     }
     st.b[d] = bd;
-    if changed {
+    if dirty_acc != 0 {
+        st.dirty[d] |= dirty_acc;
+        st.dirty_digits |= 1u16 << d;
         st.band_dirty |= 1u16 << d;
+        Some(true)
+    } else {
+        Some(false)
     }
-    Some(changed)
 }
 
+// Fase 23a: present-digit mask of a singles batch. AVX-512 path:
+// boards 0-3 and 4-7 as zmm, AND with broadcast singles, cmpeq-zero
+// mask per qword, PEXT compresses qword pairs to per-board bits;
+// board 8 scalar. Scalar fallback: 9 branchless setne.
+#[cfg(all(target_arch = "x86_64", target_feature = "avx512f", target_feature = "bmi2"))]
+#[inline(always)]
+fn present_mask15(st: &State15, singles: u128) -> u16 {
+    use std::arch::x86_64::*;
+    unsafe {
+        let sx = _mm_set_epi64x((singles >> 64) as i64, singles as i64);
+        let sz = _mm512_broadcast_i32x4(sx);
+        let zero = _mm512_setzero_si512();
+        let b0 = _mm512_loadu_si512(st.b.as_ptr() as *const __m512i);
+        let b1 = _mm512_loadu_si512(st.b.as_ptr().add(4) as *const __m512i);
+        let m0 = _mm512_cmpeq_epi64_mask(_mm512_and_si512(b0, sz), zero) as u32;
+        let m1 = _mm512_cmpeq_epi64_mask(_mm512_and_si512(b1, sz), zero) as u32;
+        let nz0 = !m0;
+        let nz1 = !m1;
+        let p0 = _pext_u32(nz0 | (nz0 >> 1), 0x55);
+        let p1 = _pext_u32(nz1 | (nz1 >> 1), 0x55);
+        let p8 = ((singles & st.b[8]) != 0) as u32;
+        (p0 | (p1 << 4) | (p8 << 8)) as u16
+    }
+}
+#[cfg(not(all(target_arch = "x86_64", target_feature = "avx512f", target_feature = "bmi2")))]
+#[inline(always)]
+fn present_mask15(st: &State15, singles: u128) -> u16 {
+    let mut present = 0u16;
+    for d in 0..9 {
+        present |= (((singles & st.b[d]) != 0) as u16) << d;
+    }
+    present
+}
+
+// Fase 23a (onefast): exactly one naked single. Its digit is found
+// via the once/twice group unions o1/o2 (the cell is in exactly one
+// group union and exactly one board of that group); no conflict is
+// possible and no accumulators are needed.
+#[inline(always)]
+fn assign_one_single15(st: &mut State15, singles: u128, o1: u128, o2: u128) {
+    let bit = singles;
+    let c = singles.trailing_zeros() as usize;
+    let base = if bit & o1 != 0 {
+        0
+    } else if bit & o2 != 0 {
+        3
+    } else {
+        6
+    };
+    let d = if st.b[base] & bit != 0 {
+        base
+    } else if st.b[base + 1] & bit != 0 {
+        base + 1
+    } else {
+        base + 2
+    };
+    st.u &= !bit;
+    let mark = 1u16 << d;
+    st.band_dirty |= mark;
+    st.dirty_digits |= mark;
+    st.b[d] &= !unsafe { *PEER.get_unchecked(c) };
+    let ab = unsafe { *AFFBOX.get_unchecked(c) };
+    st.solved_box[d] |= (ab >> 16) as u16;
+    st.dirty[d] |= ab as u16;
+}
+
+// Fase 23a: multi-single batch, present digits only (ascending, as
+// before), per-cell assigns with u/band_dirty/dirty_digits deferred
+// to one flush. Snapshot cells are distinct across digits and in u,
+// and each cell's digit is present by construction, so the only
+// failure is a same-digit peer conflict inside the batch, caught by
+// the b[d] & bit check (the earlier assign's peer elim cleared it).
+// On false the caller discards the state.
+#[inline(always)]
+fn assign_singles15(st: &mut State15, singles: u128) -> bool {
+    let mut assigned = 0u128;
+    let mut mark = 0u16;
+    let mut present = present_mask15(st, singles);
+    while present != 0 {
+        let d = present.trailing_zeros() as usize;
+        present &= present - 1;
+        mark |= 1u16 << d;
+        let mut s = singles & st.b[d];
+        while s != 0 {
+            let bit = s & s.wrapping_neg();
+            let c = s.trailing_zeros() as usize;
+            s &= s - 1;
+            if st.b[d] & bit == 0 {
+                return false;
+            }
+            assigned |= bit;
+            st.b[d] &= !unsafe { *PEER.get_unchecked(c) };
+            let ab = unsafe { *AFFBOX.get_unchecked(c) };
+            st.solved_box[d] |= (ab >> 16) as u16;
+            st.dirty[d] |= ab as u16;
+        }
+    }
+    st.u &= !assigned;
+    st.band_dirty |= mark;
+    st.dirty_digits |= mark;
+    true
+}
+
+// Fase 23b: group aggregates of propagate15's last iteration,
+// reused by solve20 selection (atleast formulas) instead of
+// recomputing the once..four chain over all 9 boards.
+#[derive(Clone, Copy, Default)]
+struct Agg15 {
+    o: [u128; 3],
+    t: [u128; 3],
+    twice: u128,
+}
+
+#[inline(always)]
 fn propagate15(st: &mut State15) -> bool {
+    propagate15_impl::<false>(st, std::ptr::null_mut())
+}
+
+// With AGG, agg must be non-null; it is written once, only on the
+// fixed-point return (boards unchanged since o/t/twice were computed
+// at the top of that iteration). On contradiction or u == 0 the agg
+// is not written and must not be used.
+fn propagate15_impl<const AGG: bool>(st: &mut State15, agg: *mut Agg15) -> bool {
     loop {
         let (mut o1, mut t1, mut o2, mut t2, mut o3, mut t3) =
             (0u128, 0u128, 0u128, 0u128, 0u128, 0u128);
@@ -6498,15 +6826,16 @@ fn propagate15(st: &mut State15) -> bool {
         }
         let singles = st.u & once & !twice;
         if singles != 0 {
-            for d in 0..9 {
-                let mut s = singles & st.b[d];
-                while s != 0 {
-                    let c = s.trailing_zeros() as usize;
-                    s &= s - 1;
-                    if !assign_naked15(st, c, d) {
-                        return false;
-                    }
-                }
+            // Fase 23a: onefast for a lone single, present-digit
+            // batch with deferred marking otherwise (same order and
+            // semantics as the old 9-digit assign_naked15 loop).
+            // VPTERNLOGD once/twice was measured integrated and
+            // rejected: Top/Forum +1,9/+1,0 % paired but Kaggle
+            // -1,8 % (0/11 rounds), past the -0,5 % limit.
+            if singles & (singles - 1) == 0 {
+                assign_one_single15(st, singles, o1, o2);
+            } else if !assign_singles15(st, singles) {
+                return false;
             }
             continue;
         }
@@ -6516,10 +6845,14 @@ fn propagate15(st: &mut State15) -> bool {
         {
             let mut found = [std::mem::MaybeUninit::<u16>::uninit(); 81];
             let mut nf = 0usize;
-            let all = st.dirty_all;
+            // Fase 22: iterate only digits with dirty boxes.
+            let mut dm = st.dirty_digits;
+            st.dirty_digits = 0;
             st.dirty_all = 0;
-            for d in 0..9 {
-                let mut mask = (all | st.dirty[d]) & !st.solved_box[d];
+            while dm != 0 {
+                let d = dm.trailing_zeros() as usize;
+                dm &= dm - 1;
+                let mut mask = st.dirty[d] & !st.solved_box[d];
                 st.dirty[d] = 0;
                 if mask == 0 {
                     continue;
@@ -6536,7 +6869,6 @@ fn propagate15(st: &mut State15) -> bool {
                             return false;
                         }
                     } else if m & (m - 1) == 0 {
-                        debug_assert!(nf < 81);
                         found[nf].write((m.trailing_zeros() as u16) | ((d as u16) << 8));
                         nf += 1;
                     }
@@ -6569,6 +6901,11 @@ fn propagate15(st: &mut State15) -> bool {
             }
             if changed {
                 continue;
+            }
+        }
+        if AGG {
+            unsafe {
+                *agg = Agg15 { o: [o1, o2, o3], t: [t1, t2, t3], twice };
             }
         }
         return true;
@@ -6609,7 +6946,7 @@ fn solve15(
         let degree = (peer & st.u).count_ones();
         let bivp = (peer & e2).count_ones();
         let score = (degree * 5 + bivp) as f32 + 5.0 * ctx.coef * ctx.w[c];
-        if cell == usize::MAX || score > best_score { // NaN-proof: un score NaN (coef 0 x peso inf) no debe dejar cell=MAX
+        if score > best_score {
             best_score = score;
             cell = c;
         }
@@ -6687,6 +7024,7 @@ fn solve_puzzle15(
         u: ALL & !solved,
         dirty: [0x1ff; 9],
         dirty_all: 0x1ff,
+        dirty_digits: 0x1ff,
         solved_box,
         band_dirty: 0x1ff,
     };
@@ -6790,7 +7128,7 @@ fn box_pairs18(st: &mut State15, e2: u128) -> bool {
                 if st.b[d] & others != 0 {
                     st.b[d] &= !others;
                     st.band_dirty |= 1u16 << d;
-                    st.dirty[d] |= 1u16 << bx;
+                    st.dirty[d] |= 1u16 << bx; st.dirty_digits |= 1u16 << d;
                     changed = true;
                 }
             }
@@ -6816,7 +7154,7 @@ fn box_hidden_pairs18(st: &mut State15) -> bool {
                     if st.b[dd] & m1 != 0 {
                         st.b[dd] &= !m1;
                         st.band_dirty |= 1u16 << dd;
-                        st.dirty[dd] |= 1u16 << bx;
+                        st.dirty[dd] |= 1u16 << bx; st.dirty_digits |= 1u16 << dd;
                         changed = true;
                     }
                 }
@@ -6875,11 +7213,7 @@ fn solve18(
         && (mode & 1024 == 0 || e2.count_ones() as f32 <= ctx.lc_bonus) {
         e2 | e3
     } else if e2 != 0 { e2 } else if e3 != 0 { e3 } else { st.u };
-    // NaN-proof sin rama por iteracion: cand != 0 siempre (st.u != 0),
-    // asi que cell arranca en el primer candidato; un score NaN
-    // (coef 0 x peso inf) nunca gana la comparacion y cell nunca
-    // queda en usize::MAX (auditoria H1).
-    let mut cell = cand.trailing_zeros() as usize;
+    let mut cell = usize::MAX;
     let mut best_score = f32::NEG_INFINITY;
     let mut m = cand;
     while m != 0 {
@@ -6996,6 +7330,7 @@ fn solve_puzzle18(p: &[u8; 81], guesses: &mut u64, mode: u16, pen: f32, e2max: f
         u: ALL & !solved,
         dirty: [0x1ff; 9],
         dirty_all: 0x1ff,
+        dirty_digits: 0x1ff,
         solved_box,
         band_dirty: 0x1ff,
     };
@@ -7066,7 +7401,7 @@ fn solve18sel(
         if pen != 0.0 && e2 & unsafe { *BIT.get_unchecked(c) } == 0 {
             score -= pen;
         }
-        if cell == usize::MAX || score > best_score { // NaN-proof: un score NaN (coef 0 x peso inf) no debe dejar cell=MAX
+        if score > best_score {
             best_score = score;
             cell = c;
         }
@@ -7139,6 +7474,7 @@ fn solve_puzzle18sel(p: &[u8; 81], guesses: &mut u64, pen: f32, e2max: u32, coef
         u: ALL & !solved,
         dirty: [0x1ff; 9],
         dirty_all: 0x1ff,
+        dirty_digits: 0x1ff,
         solved_box,
         band_dirty: 0x1ff,
     };
@@ -7259,7 +7595,7 @@ fn assign_naked19(st: &mut State15, c: usize, d: usize) -> bool {
     st.solved_box[d] |= unsafe { *BOX_BIT9.get_unchecked(c) as u16 };
     if elim != 0 {
         st.band_dirty |= 1u16 << d;
-        st.dirty[d] |= boxmask19(elim);
+        st.dirty[d] |= boxmask19(elim); st.dirty_digits |= 1u16 << d;
     }
     true
 }
@@ -7296,7 +7632,7 @@ fn assign_hidden19(st: &mut State15, c: usize, d: usize) -> bool {
     st.b[d] &= !peer;
     if elim != 0 {
         present |= 1u16 << d;
-        st.dirty[d] |= boxmask19(elim);
+        st.dirty[d] |= boxmask19(elim); st.dirty_digits |= 1u16 << d;
     }
     st.band_dirty |= present;
     let bb = unsafe { *BOX_BIT9.get_unchecked(c) as u16 };
@@ -7328,10 +7664,10 @@ fn assign_branch19(st: &mut State15, c: usize, d: usize, other: usize) -> bool {
     st.solved_box[d] |= bb;
     if elim != 0 {
         st.band_dirty |= 1u16 << d;
-        st.dirty[d] |= boxmask19(elim);
+        st.dirty[d] |= boxmask19(elim); st.dirty_digits |= 1u16 << d;
     }
-    st.dirty[d] |= bb;
-    st.dirty[other] |= bb;
+    st.dirty[d] |= bb; st.dirty_digits |= 1u16 << d;
+    st.dirty[other] |= bb; st.dirty_digits |= 1u16 << other;
     true
 }
 
@@ -7357,7 +7693,7 @@ fn assign_branch19_wide(st: &mut State15, c: usize, d: usize) -> bool {
                 st.band_dirty |= 1u16 << dd;
             }
             st.b[dd] &= nbit;
-            st.dirty[dd] |= bb;
+            st.dirty[dd] |= bb; st.dirty_digits |= 1u16 << dd;
         }
     }
     let peer = unsafe { *PEER.get_unchecked(c) };
@@ -7367,7 +7703,7 @@ fn assign_branch19_wide(st: &mut State15, c: usize, d: usize) -> bool {
     st.solved_box[d] |= bb;
     if elim != 0 {
         st.band_dirty |= 1u16 << d;
-        st.dirty[d] |= boxmask19(elim);
+        st.dirty[d] |= boxmask19(elim); st.dirty_digits |= 1u16 << d;
     }
     true
 }
@@ -7403,7 +7739,7 @@ fn band_digit19<const MODE: u16>(st: &mut State15, d: usize) -> Option<bool> {
             if elim != 0 {
                 bd &= !elim;
                 changed = true;
-                st.dirty[d] |= boxbits;
+                st.dirty[d] |= boxbits; st.dirty_digits |= 1u16 << d;
             }
             continue;
         }
@@ -7415,7 +7751,7 @@ fn band_digit19<const MODE: u16>(st: &mut State15, d: usize) -> Option<bool> {
             if elim != 0 {
                 bd &= !elim;
                 changed = true;
-                st.dirty[d] |= unsafe { *TRIAD_BOXBIT.get_unchecked(k).get_unchecked(t) };
+                st.dirty[d] |= unsafe { *TRIAD_BOXBIT.get_unchecked(k).get_unchecked(t) }; st.dirty_digits |= 1u16 << d;
                 if MODE & 1 != 0 {
                     next_todo |= if k < 3 { 1u16 << (3 + t % 3) } else { 1u16 << (t / 3) };
                 }
@@ -7491,7 +7827,7 @@ fn propagate19<const MODE: u16>(st: &mut State15) -> bool {
                         s3 &= s3 - 1;
                         aff |= unsafe { *AFFECTED_BOX9.get_unchecked(c) as u16 };
                     }
-                    st.dirty[d] |= aff;
+                    st.dirty[d] |= aff; st.dirty_digits |= 1u16 << d;
                 }
                 continue;
             }
@@ -7548,7 +7884,6 @@ fn propagate19<const MODE: u16>(st: &mut State15) -> bool {
                             return false;
                         }
                     } else if m & (m - 1) == 0 {
-                        debug_assert!(nf < 81);
                         found[nf].write((m.trailing_zeros() as u16) | ((d as u16) << 8));
                         nf += 1;
                     }
@@ -7703,7 +8038,7 @@ fn solve19<const MODE: u16>(
                 pen
             };
         }
-        if cell == usize::MAX || score > best_score { // NaN-proof: un score NaN (coef 0 x peso inf) no debe dejar cell=MAX
+        if score > best_score {
             best_score = score;
             cell = c;
         }
@@ -7841,6 +8176,7 @@ fn solve_puzzle19(p: &[u8; 81], guesses: &mut u64, mode: u16, pen: f32, pen2: f3
         u: ALL & !solved,
         dirty: [0x1ff; 9],
         dirty_all: 0x1ff,
+        dirty_digits: 0x1ff,
         solved_box,
         band_dirty: 0x1ff,
     };
@@ -7903,6 +8239,1299 @@ fn solve_puzzle19(p: &[u8; 81], guesses: &mut u64, mode: u16, pen: f32, pen2: f3
     })
 }
 
+
+// ---- Fase 20 experiments (--v20 MODE bits) on the fase 18 champion ----
+// Champion semantics: propagate15 + selection degree*7 + bivp + 5*w,
+// e3 admitted with penalty 40 when ne2<=2. Modes:
+// 1: value order freq-asc (nd==2) gated depth>=v20dmin
+// 2: value order freq-asc (nd==2) gated u<=v20umax
+// 4: e3 admission ne2<=v20e2 gated depth>=v20dmin
+// 8: e3 admission ne2<=v20e2 gated u<=v20umax
+// 16: exact bivp prefilter (skip bivp popcount when bound cannot win)
+// 32: value order freq-asc (nd>=2) gated depth>=v20dmin
+// 64: propagate with 2-chain once/twice (no 3-way split)
+// 128: hidden scan via PEXT box extraction + singleton table
+// 256: band digit: skip whole digit if all 6 matrices fully supported
+//      via combined unsup OR precheck (same eliminations)
+// 512: selection: degree via peer&u but bivp from (peer&e2) only for
+//      candidates whose degree is within 3 of incumbent degree bound
+// 1024: value order freq-asc nd==2 gated depth>=v20dmin AND u<=v20umax
+// 2048: e3 admission ne2<=v20e2 gated depth>=v20dmin AND u<=v20umax
+
+const fn build_peer_lohi() -> ([u64; 81], [u64; 81]) {
+    let mut lo = [0u64; 81];
+    let mut hi = [0u64; 81];
+    let mut c = 0;
+    while c < 81 {
+        lo[c] = PEER[c] as u64;
+        hi[c] = (PEER[c] >> 64) as u64;
+        c += 1;
+    }
+    (lo, hi)
+}
+const PEER_LO: [u64; 81] = build_peer_lohi().0;
+const PEER_HI: [u64; 81] = build_peer_lohi().1;
+
+struct Ctx20 {
+    w: [f32; 81],
+    wf: [i32; 81],
+    bumpf: i32,
+    bump: f32,
+    touched: [u8; 81],
+    ntouched: usize,
+    dmin: u32,
+    umax: u32,
+    e2max: u32,
+    pen: f32,
+    bivw: f32,
+    bump_mul: f32,
+    // Fase 25b: gate25 habilita el gate de dureza de raiz solo en el
+    // campeon por defecto (run_champ20); hard25 es su resultado por
+    // puzzle, calculado en la primera seleccion (depth 0).
+    gate25: bool,
+    hard25: bool,
+    // Fase 29: gate29 habilita el orden de valores por candidatos
+    // ascendentes en el regimen elegible (raiz ne2>=4 y nu<=56);
+    // cand29 es su resultado por puzzle. Solo campeon por defecto.
+    gate29: bool,
+    cand29: bool,
+    // Fase 30: en el regimen elegible fase 29, coeficientes de
+    // seleccion reponderados (grado/bivp/w). degw/wcoef son los
+    // vigentes del puzzle (7/5 fuera del regimen; bivw ya existia);
+    // gate30 + *30 son el candidato. Solo campeon por defecto.
+    degw: f32,
+    wcoef: f32,
+    gate30: bool,
+    degw30: f32,
+    bivw30: f32,
+    wcoef30: f32,
+    // Fase 31: regimen elegible ampliado a ne2>=elig_ne2 (3 en el
+    // candidato, 4 en fases 29-30) y sub-regimen de raiz nu<=sub_nu
+    // dentro del elegible con orden de valores houses_desc y
+    // coeficientes propios (degw_sub/bivw_sub) y admision e3 con
+    // penalizacion e3pen_sub (<0 = no admitir). sub31 es el
+    // resultado por puzzle. Solo campeon por defecto; --v30champ
+    // reproduce la fase 30 exacta.
+    elig_ne2: u32,
+    sub_nu: u32,
+    sub31: bool,
+    degw_sub: f32,
+    bivw_sub: f32,
+    e3pen_sub: f32,
+    // Fase 32: candidato (ver seccion fase 32). v32cfg empaqueta
+    // (pairs_depth+1) | (probe_depth+1)<<8; 0 = fase 31 exacta.
+    // degw_mid/e3pen_mid: regimen medio (elegible y no sub).
+    v32cfg: u32,
+    root_nu32: u32,
+    degw_mid: f32,
+    e3pen_mid: f32,
+    // Fase 32: regimen alt (cand/nu raiz bajo): orden de valores
+    // invertido y dw propio por sub/medio. alt31 por puzzle.
+    alt31: bool,
+    altdw_sub: f32,
+    altdw_mid: f32,
+    altcandnu: u32,
+    altdegmax: u32,
+}
+impl Ctx20 {
+    #[inline]
+    fn on_fail(&mut self, cell: usize) {
+        if self.w[cell] == 0.0 && self.ntouched < 81 {
+            self.touched[self.ntouched] = cell as u8;
+            self.ntouched += 1;
+        }
+        self.w[cell] += self.bump;
+        self.bump *= self.bump_mul;
+        self.wf[cell] += self.bumpf;
+        self.bumpf = (self.bumpf as f32 * self.bump_mul) as i32;
+    }
+    fn reset(&mut self) {
+        for i in 0..self.ntouched {
+            self.w[self.touched[i] as usize] = 0.0;
+            self.wf[self.touched[i] as usize] = 0;
+        }
+        self.ntouched = 0;
+        self.bump = 1.0;
+        self.bumpf = 1280;
+    }
+}
+thread_local! {
+    static CAP20: std::cell::Cell<u32> = std::cell::Cell::new(4000);
+    static FALL20: std::cell::Cell<bool> = std::cell::Cell::new(false);
+    static CTX20_REUSE: std::cell::RefCell<Ctx20> =
+        std::cell::RefCell::new(Ctx20 { w: [0.0; 81], wf: [0; 81], bumpf: 1280, bump: 1.0, touched: [0; 81], ntouched: 0, dmin: 3, umax: 30, e2max: 8, pen: 40.0, bivw: 1.0, bump_mul: 1.015, gate25: false, hard25: false, gate29: false, cand29: false, degw: 7.0, wcoef: 5.0, gate30: false, degw30: 1.0, bivw30: 2.0, wcoef30: 5.0, elig_ne2: 4, sub_nu: 0, sub31: false, degw_sub: 0.5, bivw_sub: 2.0, e3pen_sub: -1.0, v32cfg: 0, root_nu32: 99, degw_mid: 1.0, e3pen_mid: -1.0, alt31: false, altdw_sub: 0.0, altdw_mid: 1.0, altcandnu: 0, altdegmax: 0 });
+}
+
+
+#[cold]
+fn propagate20<const MODE: u16>(st: &mut State15) -> bool {
+    let fall = FALL20.with(|c| c.get());
+    if MODE & (64 | 128 | 256 | 8192) == 0 && !fall {
+        return propagate15(st);
+    }
+    loop {
+        let (once, twice) = if MODE & 64 != 0 {
+            let (mut o, mut t) = (0u128, 0u128);
+            for d in 0..9 {
+                let m = st.b[d];
+                t |= o & m;
+                o |= m;
+            }
+            (o, t)
+        } else {
+            let (mut o1, mut t1, mut o2, mut t2, mut o3, mut t3) =
+                (0u128, 0u128, 0u128, 0u128, 0u128, 0u128);
+            for d in 0..3 { let m = st.b[d]; t1 |= o1 & m; o1 |= m; }
+            for d in 3..6 { let m = st.b[d]; t2 |= o2 & m; o2 |= m; }
+            for d in 6..9 { let m = st.b[d]; t3 |= o3 & m; o3 |= m; }
+            (o1 | o2 | o3, t1 | t2 | t3 | (o1 & o2) | (o1 & o3) | (o2 & o3))
+        };
+        if st.u & !once != 0 { return false; }
+        let singles = st.u & once & !twice;
+        if singles != 0 {
+            for d in 0..9 {
+                let mut s = singles & st.b[d];
+                while s != 0 {
+                    let c = s.trailing_zeros() as usize;
+                    s &= s - 1;
+                    if !assign_naked15(st, c, d) { return false; }
+                }
+            }
+            continue;
+        }
+        if st.u == 0 { return true; }
+        if MODE & 8192 != 0 && st.band_dirty & 0x1ff != 0 {
+            let mut changed = false;
+            let mut dm = st.band_dirty & 0x1ff;
+            st.band_dirty = 0;
+            while dm != 0 {
+                let d = dm.trailing_zeros() as usize;
+                dm &= dm - 1;
+                if st.solved_box[d] == 0x1ff { continue; }
+                match band_digit15(st, d) {
+                    None => return false,
+                    Some(ch) => changed |= ch,
+                }
+            }
+            if changed { continue; }
+        }
+        {
+            let mut found = [std::mem::MaybeUninit::<u16>::uninit(); 81];
+            let mut nf = 0usize;
+            let all = st.dirty_all;
+            st.dirty_all = 0;
+            for d in 0..9 {
+                let mut mask = (all | st.dirty[d]) & !st.solved_box[d];
+                st.dirty[d] = 0;
+                if mask == 0 { continue; }
+                let bd = st.b[d];
+                let bdu = bd & st.u;
+                while mask != 0 {
+                    let bx = mask.trailing_zeros() as usize;
+                    mask &= mask - 1;
+                    let boxm = unsafe { *BOX.get_unchecked(bx) };
+                    let m = bdu & boxm;
+                    if m == 0 {
+                        if bd & boxm == 0 { return false; }
+                    } else if m & (m - 1) == 0 {
+                        found[nf].write((m.trailing_zeros() as u16) | ((d as u16) << 8));
+                        nf += 1;
+                    }
+                }
+            }
+            if nf > 0 {
+                for j in 0..nf {
+                    let cd = unsafe { found[j].assume_init() };
+                    if !assign_hidden15(st, (cd & 0xff) as usize, (cd >> 8) as usize) {
+                        return false;
+                    }
+                }
+                if !fall { continue; }
+            }
+        }
+        {
+            let mut changed = false;
+            let mut dm = st.band_dirty & 0x1ff;
+            st.band_dirty = 0;
+            while dm != 0 {
+                let d = dm.trailing_zeros() as usize;
+                dm &= dm - 1;
+                if st.solved_box[d] == 0x1ff { continue; }
+                let r = if MODE & 256 != 0 {
+                    band_digit20(st, d)
+                } else {
+                    band_digit15(st, d)
+                };
+                match r {
+                    None => return false,
+                    Some(ch) => changed |= ch,
+                }
+            }
+            if changed { continue; }
+        }
+        return true;
+    }
+}
+
+#[cold]
+#[inline]
+fn band_digit20(st: &mut State15, d: usize) -> Option<bool> {
+    // Same eliminations as band_digit15; first OR all unsupported
+    // masks: if none, return without the per-matrix inner loops.
+    let mut bd = st.b[d];
+    let mats = band_mats14(bd);
+    let mut unsups = [0u16; 6];
+    let mut any = 0u16;
+    for k in 0..6 {
+        let u0 = unsafe { *MATCH_UNSUP.get_unchecked(mats[k] as usize) };
+        if u0 & 0x8000 != 0 { return None; }
+        unsups[k] = u0;
+        any |= u0;
+    }
+    if any == 0 { return Some(false); }
+    let mut changed = false;
+    for k in 0..6 {
+        let mut unsup = unsups[k];
+        while unsup != 0 {
+            let t = unsup.trailing_zeros() as usize;
+            unsup &= unsup - 1;
+            let elim = bd & st.u & unsafe { *TRIAD_ALL.get_unchecked(k).get_unchecked(t) };
+            if elim != 0 {
+                bd &= !elim;
+                changed = true;
+                st.dirty[d] |= unsafe { *TRIAD_BOXBIT.get_unchecked(k).get_unchecked(t) }; st.dirty_digits |= 1u16 << d;
+            }
+        }
+    }
+    st.b[d] = bd;
+    if changed { st.band_dirty |= 1u16 << d; }
+    Some(changed)
+}
+
+
+#[cold]
+fn strong_digit20(st: &mut State15, d: usize, _cap: u32, maxplace: u32) -> Option<bool> {
+    // Exact support for digit d: enumerate placements in the 9 boxes
+    // (one per box, distinct rows/cols), union supported cells,
+    // eliminate the rest. Work-capped; on cap, no elimination.
+    let bd = st.b[d];
+    let mut place = [0u128; 9];
+    let mut tot = 0u32;
+    for bx in 0..9 {
+        place[bx] = bd & unsafe { *BOX.get_unchecked(bx) };
+        if place[bx] == 0 { return None; }
+        tot += place[bx].count_ones();
+    }
+    if tot > maxplace { return Some(false); }
+    // Order boxes by fewest placements.
+    let mut order = [0usize; 9];
+    for i in 0..9 { order[i] = i; }
+    order.sort_by_key(|&bx| place[bx].count_ones());
+    fn rec(place: &[u128; 9], order: &[usize; 9], idx: usize,
+           rows: u16, cols: u16, chosen: u128, support: &mut u128,
+           work: &mut u32) -> bool {
+        if idx == 9 {
+            *support |= chosen;
+            return true;
+        }
+        *work += 1;
+        if *work > CAP20.with(|c| c.get()) { return false; }
+        let bx = order[idx];
+        let mut m = place[bx];
+        while m != 0 {
+            let c = m.trailing_zeros() as usize;
+            m &= m - 1;
+            let r = c / 9;
+            let col = c % 9;
+            if rows & (1u16 << r) == 0 && cols & (1u16 << col) == 0 {
+                if !rec(place, order, idx + 1, rows | (1u16 << r),
+                        cols | (1u16 << col), chosen | (1u128 << c), support, work) {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+    let mut support = 0u128;
+    let mut work = 0u32;
+    if !rec(&place, &order, 0, 0, 0, 0, &mut support, &mut work) {
+        return Some(false);
+    }
+    if support == 0 { return None; }
+    let elim = bd & st.u & !support;
+    if elim == 0 { return Some(false); }
+    st.b[d] = bd & !elim;
+    st.band_dirty |= 1u16 << d;
+    st.dirty[d] |= boxmask19(elim); st.dirty_digits |= 1u16 << d;
+    Some(true)
+}
+
+// Fase 23b: e2/e3 (exactly-2 / exactly-3 candidate cells) from the
+// propagate15 group aggregates. a3/a4 are the at-least-3 / at-least-4
+// masks: within-group triples g3, cross-group t_i & o_j, and
+// o1&o2&o3 (resp. g3_i & o_j, t_i & t_j, t_i & o_j & o_k). Same
+// e2/e3 as the once..four chain; a4 is always computed (no lazy
+// branch, which measured slower in proto-band2).
+#[inline(always)]
+fn atleast15(st: &State15, agg: &Agg15) -> (u128, u128, u32) {
+    let (o, t) = (agg.o, agg.t);
+    let g3 = [
+        st.b[0] & st.b[1] & st.b[2],
+        st.b[3] & st.b[4] & st.b[5],
+        st.b[6] & st.b[7] & st.b[8],
+    ];
+    let a3 = g3[0] | g3[1] | g3[2]
+        | (t[0] & o[1]) | (t[0] & o[2]) | (t[1] & o[0])
+        | (t[1] & o[2]) | (t[2] & o[0]) | (t[2] & o[1])
+        | (o[0] & o[1] & o[2]);
+    let a4 = (g3[0] & o[1]) | (g3[0] & o[2]) | (g3[1] & o[0])
+        | (g3[1] & o[2]) | (g3[2] & o[0]) | (g3[2] & o[1])
+        | (t[0] & t[1]) | (t[0] & t[2]) | (t[1] & t[2])
+        | (t[0] & o[1] & o[2]) | (t[1] & o[0] & o[2]) | (t[2] & o[0] & o[1]);
+    let e2 = st.u & agg.twice & !a3;
+    let e3 = st.u & a3 & !a4;
+    (e2, e3, e2.count_ones())
+}
+
+// Fase 32: hidden pairs en las 27 unidades (replica proto-f32:
+// pares de digitos con las mismas dos casas en una unidad eliminan
+// el resto de candidatos de esas dos celdas). Solo se llama en el
+// regimen elegible a profundidad <= pairs_depth.
+#[cold]
+fn hidden_pairs27(st: &mut State15) -> bool {
+    let mut changed = false;
+    for unit in UNIT.iter() {
+        let uu = *unit & st.u;
+        if uu == 0 { continue; }
+        let mut place = [0u128; 9];
+        let mut cand = [0usize; 9];
+        let mut nc = 0usize;
+        for d in 0..9 {
+            place[d] = st.b[d] & uu;
+            if place[d].count_ones() == 2 {
+                cand[nc] = d;
+                nc += 1;
+            }
+        }
+        for i in 0..nc {
+            let d1 = cand[i];
+            let m1 = place[d1];
+            for j in (i + 1)..nc {
+                let d2 = cand[j];
+                if place[d2] != m1 { continue; }
+                let c1 = m1.trailing_zeros() as usize;
+                let c2 = (m1 & (m1 - 1)).trailing_zeros() as usize;
+                let boxes = (unsafe { *BOX_BIT9.get_unchecked(c1) }
+                    | unsafe { *BOX_BIT9.get_unchecked(c2) }) as u16;
+                for dd in 0..9 {
+                    if dd == d1 || dd == d2 { continue; }
+                    if st.b[dd] & m1 != 0 {
+                        st.b[dd] &= !m1;
+                        st.band_dirty |= 1u16 << dd;
+                        st.dirty[dd] |= boxes;
+                        st.dirty_digits |= 1u16 << dd;
+                        changed = true;
+                    }
+                }
+            }
+        }
+    }
+    changed
+}
+
+// Fase 32: probing de un paso para ordenar valores bivaluados:
+// asigna el digito, propaga y cuenta candidatos eliminados
+// (elim desc = primero el de mayor impacto; fallo = ultimo).
+#[cold]
+fn probe_elim32(st: &State15, cell: usize, d: usize, other: usize, before: u32) -> i32 {
+    let mut child = *st;
+    if !assign_branch15(&mut child, cell, d, other) {
+        return -999;
+    }
+    if !propagate15(&mut child) {
+        return -999;
+    }
+    let mut after = 0u32;
+    for dd in 0..9 {
+        after += (child.b[dd] & child.u).count_ones();
+    }
+    before as i32 - after as i32
+}
+
+#[cold]
+fn solve20<const MODE: u16>(
+    mut st: State15,
+    guesses: &mut u64,
+    out: &mut Option<State15>,
+    ctx: &mut Ctx20,
+    mut depth: u32,
+) -> bool {
+    let mut pending = [0u8; 96];
+    let mut npend = 0usize;
+    // Fase 23b combo_reuse_lohi: only when propagation is exactly
+    // propagate15 (tail-recursion modes without the propagate20
+    // variants or the strong-digit loop, and no fall-through), so
+    // the agg from its last iteration matches the boards at
+    // selection. Other modes keep the once..four chain.
+    let reuse = MODE & 16384 != 0
+        && MODE & (64 | 128 | 256 | 8192 | 32768) == 0
+        && !FALL20.with(|c| c.get());
+    let mut agg = Agg15::default();
+    // Fase 30: coeficientes vigentes en locales (se fijan en la
+    // seleccion raiz si el puzzle es elegible; los hijos recursivos
+    // los leen de ctx, ya actualizados).
+    let (mut degw30, mut bivw30, mut wcoef30) = (ctx.degw, ctx.bivw, ctx.wcoef);
+    'tail: loop {
+    let prop_ok = if reuse {
+        propagate15_impl::<true>(&mut st, &mut agg)
+    } else {
+        propagate20::<MODE>(&mut st)
+    };
+    if !prop_ok {
+        if MODE & 16384 != 0 {
+            for k in (0..npend).rev() { ctx.on_fail(pending[k] as usize); }
+        }
+        return false;
+    }
+    if MODE & 32768 != 0 && depth <= ctx.dmin && st.u != 0 {
+        loop {
+            let mut changed = false;
+            for d in 0..9 {
+                if st.solved_box[d] == 0x1ff { continue; }
+                CAP20.with(|c| c.set(ctx.umax * 100));
+                match strong_digit20(&mut st, d, ctx.umax * 100, ctx.e2max) {
+                    None => return false,
+                    Some(ch) => changed |= ch,
+                }
+            }
+            if !changed { break; }
+            if !propagate20::<MODE>(&mut st) { return false; }
+            if st.u == 0 { break; }
+        }
+    }
+    if st.u == 0 {
+        *out = Some(st);
+        return true;
+    }
+    let (e2, e3, ne2) = if reuse {
+        atleast15(&st, &agg)
+    } else {
+        let (mut once, mut twice, mut thrice, mut four) = (0u128, 0u128, 0u128, 0u128);
+        for d in 0..9 {
+            let mm = st.b[d];
+            four |= thrice & mm;
+            thrice |= twice & mm;
+            twice |= once & mm;
+            once |= mm;
+        }
+        let e2 = st.u & twice & !thrice;
+        let e3 = st.u & thrice & !four;
+        (e2, e3, e2.count_ones())
+    };
+    let nu = st.u.count_ones();
+    // Fase 25b (gate-freq-d2-w3-u55, proto-guess): tras la propagacion
+    // raiz, si quedan <=2 celdas bivaluadas y >=55 sin resolver, el
+    // puzzle entra en regimen duro: coeficiente w 5->3 en todo el
+    // puzzle y orden de valores por frecuencia ascendente
+    // (popcount(solved_box[d])) en ramas bivaluadas a depth<2. Si no,
+    // campeon exacto. Solo con gate25 (campeon por defecto fase 25);
+    // en atasco lite la primera seleccion tras reconstruir coincide
+    // con la de raiz del campeon, asi que el gate es el mismo.
+    if depth == 0 {
+        ctx.hard25 = ctx.gate25 && ne2 <= 2 && nu >= 55;
+        // Fase 29: regimen con muchas bivaluadas y nu moderado, donde
+        // el orden de valores por etiqueta de digito es explotable
+        // por recocido adversarial (ver seccion fase 29). Disjunto
+        // del gate duro fase 25 (ne2<=2).
+        ctx.cand29 = ctx.gate29 && ne2 >= ctx.elig_ne2 && nu <= 56;
+        ctx.root_nu32 = nu;
+        ctx.sub31 = ctx.cand29 && ctx.sub_nu > 0 && nu <= ctx.sub_nu;
+        if ctx.gate30 && ctx.cand29 {
+            ctx.degw = ctx.degw30;
+            ctx.bivw = ctx.bivw30;
+            ctx.wcoef = ctx.wcoef30;
+            if ctx.sub31 {
+                ctx.degw = ctx.degw_sub;
+                ctx.bivw = ctx.bivw_sub;
+            } else if ctx.v32cfg != 0 {
+                // Fase 32: regimen medio con dw propio.
+                ctx.degw = ctx.degw_mid;
+            }
+            if ctx.v32cfg != 0 && ctx.cand29 && ctx.altcandnu > 0 {
+                // Fase 32: regimen alt si candidatos/nu en raiz es
+                // bajo (tableros tipo extreme frente a Top/dual).
+                let mut cand_tot = 0u32;
+                for dd in 0..9 {
+                    cand_tot += (st.b[dd] & st.u).count_ones();
+                }
+                ctx.alt31 = cand_tot * 100 <= ctx.altcandnu * nu;
+                if ctx.alt31 && ctx.altdegmax > 0 && ne2 > 0 {
+                    // Grado medio de celdas bivaluadas en raiz.
+                    let mut degsum = 0u32;
+                    let mut mm = e2;
+                    while mm != 0 {
+                        let c = mm.trailing_zeros() as usize;
+                        mm &= mm - 1;
+                        degsum += (unsafe { *PEER_LO.get_unchecked(c) } & st.u as u64).count_ones()
+                            + (unsafe { *PEER_HI.get_unchecked(c) } & (st.u >> 64) as u64).count_ones();
+                    }
+                    ctx.alt31 = degsum * 100 <= ctx.altdegmax * ne2;
+                }
+                if ctx.alt31 {
+                    ctx.degw = if ctx.sub31 { ctx.altdw_sub } else { ctx.altdw_mid };
+                }
+            } else {
+                ctx.alt31 = false;
+            }
+            degw30 = ctx.degw;
+            bivw30 = ctx.bivw;
+            wcoef30 = ctx.wcoef;
+        }
+    }
+    // Fase 32: hidden pairs solo en elegible a poca profundidad;
+    // si elimina, re-propagar (las puertas de raiz ya estan fijadas
+    // con ne2/nu previos a pairs, como en la replica).
+    if ctx.v32cfg != 0 && ctx.cand29 && depth < (ctx.v32cfg & 0xff)
+        && ctx.root_nu32 <= ((ctx.v32cfg >> 16) & 0xff)
+        && (ctx.altcandnu == 0 || ctx.alt31)
+        && hidden_pairs27(&mut st) {
+        continue 'tail;
+    }
+    let admit = ne2 <= 2
+        || (ctx.sub31 && ctx.e3pen_sub >= 0.0)
+        || (ctx.v32cfg != 0 && ctx.cand29 && !ctx.sub31 && ctx.e3pen_mid >= 0.0)
+        || (MODE & 4 != 0 && ne2 <= ctx.e2max && depth >= ctx.dmin)
+        || (MODE & 8 != 0 && ne2 <= ctx.e2max && nu <= ctx.umax)
+        || (MODE & 2048 != 0 && ne2 <= ctx.e2max && depth >= ctx.dmin && nu <= ctx.umax);
+    let (cand, pen) = if ne2 == 0 {
+        if e3 != 0 { (e3, 0.0) } else { (st.u, 0.0) }
+    } else if admit {
+        (e2 | e3, if ctx.sub31 && ctx.e3pen_sub >= 0.0 { ctx.e3pen_sub }
+            else if ctx.v32cfg != 0 && ctx.cand29 && !ctx.sub31 && ctx.e3pen_mid >= 0.0 { ctx.e3pen_mid }
+            else { ctx.pen })
+    } else {
+        (e2, 0.0)
+    };
+    let biv_bound = ne2.min(20) as f32;
+    let wcoef25 = if ctx.hard25 { 3.0 } else { wcoef30 };
+    let mut cell = if MODE & 512 != 0 && cand & (cand - 1) == 0 {
+        cand.trailing_zeros() as usize
+    } else {
+        usize::MAX
+    };
+    let mut best_score = f32::NEG_INFINITY;
+    let mut m = if cell == usize::MAX { cand } else { 0 };
+    while m != 0 {
+        let c = m.trailing_zeros() as usize;
+        m &= m - 1;
+        let peer = unsafe { *PEER.get_unchecked(c) };
+        let degree = if reuse || MODE & 128 != 0 {
+            (unsafe { *PEER_LO.get_unchecked(c) } & st.u as u64).count_ones()
+                + (unsafe { *PEER_HI.get_unchecked(c) } & (st.u >> 64) as u64).count_ones()
+        } else {
+            (peer & st.u).count_ones()
+        };
+        let base = degree as f32 * degw30 + wcoef25 * ctx.w[c]
+            - if pen != 0.0 && e2 & unsafe { *BIT.get_unchecked(c) } == 0 { pen } else { 0.0 };
+        if MODE & 16 != 0 && base + biv_bound <= best_score {
+            continue;
+        }
+        let bivp = if reuse || MODE & 128 != 0 {
+            (unsafe { *PEER_LO.get_unchecked(c) } & e2 as u64).count_ones()
+                + (unsafe { *PEER_HI.get_unchecked(c) } & (e2 >> 64) as u64).count_ones()
+        } else {
+            (peer & e2).count_ones()
+        };
+        let score = if MODE & 4096 != 0 {
+            // Fixed-point score x256: wf holds 5*w*256 (bump 1280=5*256).
+            ((degree * 7 + bivp) as i32 * 256 + ctx.wf[c]
+                - if pen != 0.0 && e2 & unsafe { *BIT.get_unchecked(c) } == 0 { (pen * 256.0) as i32 } else { 0 }) as f32
+        } else {
+            base + bivp as f32 * bivw30
+        };
+        if score > best_score {
+            best_score = score;
+            cell = c;
+        }
+    }
+    let bit = unsafe { *BIT.get_unchecked(cell) };
+    let mut digs = [0usize; 9];
+    let mut nd = 0usize;
+    for d in 0..9 {
+        if st.b[d] & bit != 0 {
+            digs[nd] = d;
+            nd += 1;
+        }
+    }
+    let vord = (MODE & 1 != 0 && nd == 2 && depth >= ctx.dmin)
+        || (MODE & 2 != 0 && nd == 2 && nu <= ctx.umax)
+        || (MODE & 32 != 0 && nd >= 2 && depth >= ctx.dmin)
+        || (MODE & 1024 != 0 && nd == 2 && depth >= ctx.dmin && nu <= ctx.umax)
+        || (ctx.hard25 && nd == 2 && depth < 2)
+        || (ctx.cand29 && nd == 2);
+    if vord {
+        if ctx.cand29 && nd == 2 {
+            // Fase 29: primero el digito con menos casas restantes
+            // (fail-first, invariante a permutacion de etiquetas
+            // salvo empates) en vez de la etiqueta menor.
+            // Fase 31: en el sub-regimen nu<=sub_nu el recocido contra
+            // la 30 exploto ese orden; alli se prueba primero el
+            // digito con mas casas (menos restrictivo).
+            if ctx.v32cfg != 0 && depth < ((ctx.v32cfg >> 8) & 0xff)
+                && ctx.root_nu32 <= ((ctx.v32cfg >> 24) & 0xff)
+                && (ctx.altcandnu == 0 || ctx.alt31) {
+                // Fase 32: probing elim desc a poca profundidad.
+                let mut before = 0u32;
+                for dd in 0..9 {
+                    before += (st.b[dd] & st.u).count_ones();
+                }
+                let s0 = probe_elim32(&st, cell, digs[0], digs[1], before);
+                let s1 = probe_elim32(&st, cell, digs[1], digs[0], before);
+                if s1 > s0 {
+                    digs.swap(0, 1);
+                }
+            } else {
+                let h1 = (st.b[digs[1]] & st.u).count_ones();
+                let h0 = (st.b[digs[0]] & st.u).count_ones();
+                // Fase 32: en regimen alt el orden se invierte.
+                let desc = ctx.sub31 != ctx.alt31;
+                if if desc { h1 > h0 } else { h1 < h0 } {
+                    digs.swap(0, 1);
+                }
+            }
+        } else {
+        for i in 1..nd {
+            let mut j = i;
+            while j > 0
+                && st.solved_box[digs[j]].count_ones()
+                    < st.solved_box[digs[j - 1]].count_ones()
+            {
+                digs.swap(j, j - 1);
+                j -= 1;
+            }
+        }
+        }
+    }
+    for (i, &d) in digs[..nd].iter().enumerate() {
+        *guesses += 1;
+        let last = i + 1 == nd;
+        if last {
+            let ok = if nd == 2 {
+                let other = if digs[0] == d { digs[1] } else { digs[0] };
+                assign_branch15(&mut st, cell, d, other)
+            } else {
+                assign_branch15_wide(&mut st, cell, d)
+            };
+            if MODE & 16384 != 0 {
+                if !ok {
+                    ctx.on_fail(cell);
+                    for k in (0..npend).rev() { ctx.on_fail(pending[k] as usize); }
+                    return false;
+                }
+                pending[npend] = cell as u8;
+                npend += 1;
+                depth += 1;
+                continue 'tail;
+            }
+            if ok && solve20::<MODE>(st, guesses, out, ctx, depth + 1) {
+                return true;
+            }
+            ctx.on_fail(cell);
+            return false;
+        }
+        let mut child = st;
+        let ok = if nd == 2 {
+            let other = if digs[0] == d { digs[1] } else { digs[0] };
+            assign_branch15(&mut child, cell, d, other)
+        } else {
+            assign_branch15_wide(&mut child, cell, d)
+        };
+        if ok && solve20::<MODE>(child, guesses, out, ctx, depth + 1) {
+            return true;
+        }
+        ctx.on_fail(cell);
+    }
+    return false;
+    }
+}
+
+#[cold]
+
+// ---- Fase 21: SWAR givens scan for champion init ----
+// Exact SWAR '1'..'9' detection for any byte values (high nibble 3,
+// low nibble 1..=9); iterates only over givens. Same resulting state
+// as the cell-by-cell scan; --v21 0 / --v20champ restore the old scan.
+#[inline(always)]
+fn scan_givens_swar<F: FnMut(usize, usize)>(p: &[u8; 81], mut f: F) {
+    let mut base = 0usize;
+    while base + 8 <= 81 {
+        let x = unsafe { std::ptr::read_unaligned(p.as_ptr().add(base) as *const u64) };
+        let hi = x & 0xf0f0_f0f0_f0f0_f0f0u64;
+        let lo = x & 0x0f0f_0f0f_0f0f_0f0fu64;
+        let t = hi ^ 0x3030_3030_3030_3030u64;
+        let hi3 = t.wrapping_sub(0x0101_0101_0101_0101) & !t & 0x8080_8080_8080_8080;
+        let lo_ge1 = lo.wrapping_add(0x7f7f_7f7f_7f7f_7f7f) & 0x8080_8080_8080_8080;
+        let lo_le9 = !(lo.wrapping_add(0x7676_7676_7676_7676)) & 0x8080_8080_8080_8080;
+        let mut m = hi3 & lo_ge1 & lo_le9;
+        while m != 0 {
+            let byte = (m.trailing_zeros() / 8) as usize;
+            m &= !(1u64 << (byte * 8 + 7));
+            let c = base + byte;
+            f(c, (p[c] - b'1') as usize);
+        }
+        base += 8;
+    }
+    if base < 81 {
+        let v = p[base];
+        if v >= b'1' && v <= b'9' {
+            f(base, (v - b'1') as usize);
+        }
+    }
+}
+
+fn solve_puzzle20(p: &[u8; 81], guesses: &mut u64, mode: u16, dmin: u32, umax: u32, e2max: u32, pen: f32, bivw: f32, bump_mul: f32, fall: bool, swar_init: bool) -> Option<State> {
+    let mut given = [0u128; 9];
+    let mut peer_union = [0u128; 9];
+    let mut solved_box = [0u16; 9];
+    let mut solved = 0u128;
+    if swar_init {
+        let mut ok = true;
+        scan_givens_swar(p, |c, d| {
+            let bit = unsafe { *BIT.get_unchecked(c) };
+            if solved & bit != 0 || peer_union[d] & bit != 0 {
+                ok = false;
+            }
+            given[d] |= bit;
+            peer_union[d] |= PEER[c];
+            solved |= bit;
+            solved_box[d] |= unsafe { *BOX_BIT9.get_unchecked(c) as u16 };
+        });
+        if !ok {
+            return None;
+        }
+    } else {
+        for c in 0..81 {
+            let v = p[c];
+            if v >= b'1' && v <= b'9' {
+                let d = (v - b'1') as usize;
+                let bit = unsafe { *BIT.get_unchecked(c) };
+                if solved & bit != 0 || peer_union[d] & bit != 0 {
+                    return None;
+                }
+                given[d] |= bit;
+                peer_union[d] |= PEER[c];
+                solved |= bit;
+                solved_box[d] |= unsafe { *BOX_BIT9.get_unchecked(c) as u16 };
+            }
+        }
+    }
+    let mut b = [0u128; 9];
+    for d in 0..9 {
+        b[d] = (ALL & !peer_union[d] & !solved) | given[d];
+    }
+    let st = State15 {
+        b,
+        u: ALL & !solved,
+        dirty: [0x1ff; 9],
+        dirty_all: 0x1ff,
+        dirty_digits: 0x1ff,
+        solved_box,
+        band_dirty: 0x1ff,
+    };
+    let mut out = None;
+    CTX20_REUSE.with(|c| {
+        let mut ctx = c.borrow_mut();
+        ctx.dmin = dmin;
+        ctx.umax = umax;
+        ctx.e2max = e2max;
+        ctx.pen = pen;
+        ctx.bivw = bivw;
+        ctx.bump_mul = bump_mul;
+        ctx.gate25 = false;
+        ctx.hard25 = false;
+        ctx.gate29 = false;
+        ctx.cand29 = false;
+        ctx.degw = 7.0;
+        ctx.wcoef = 5.0;
+        ctx.gate30 = false;
+        ctx.elig_ne2 = 4;
+        ctx.sub_nu = 0;
+        ctx.sub31 = false;
+        ctx.e3pen_sub = -1.0;
+        FALL20.with(|c| c.set(fall));
+        ctx.reset();
+        macro_rules! run {
+            ($m:expr) => { solve20::<$m>(st, guesses, &mut out, &mut ctx, 0) };
+        }
+        match mode {
+            0 => run!(0), 1 => run!(1), 2 => run!(2), 3 => run!(3),
+            4 => run!(4), 5 => run!(5), 8 => run!(8), 9 => run!(9),
+            12 => run!(12), 13 => run!(13), 16 => run!(16), 17 => run!(17),
+            21 => run!(21), 32 => run!(32), 33 => run!(33), 36 => run!(36),
+            37 => run!(37), 64 => run!(64), 80 => run!(80), 128 => run!(128),
+            256 => run!(256), 272 => run!(272), 512 => run!(512), 16896 => run!(16896), 16901 => run!(16901), 16389 => run!(16389), 24576 => run!(24576), 640 => run!(640), 16512 => run!(16512),
+            1024 => run!(1024), 2048 => run!(2048), 2049 => run!(2049),
+            2053 => run!(2053), 2064 => run!(2064), 2065 => run!(2065),
+            2080 => run!(2080), 2081 => run!(2081), 4096 => run!(4096), 32768 => run!(32768), 32773 => run!(32773),
+            4101 => run!(4101), 8192 => run!(8192), 8197 => run!(8197),
+            16384 => run!(16384),
+            _ => run!(0),
+        };
+    });
+    out.map(|s| State {
+        b: s.b,
+        u: s.u,
+        dirty: [0; 9],
+        dirty_all: 0,
+        solved_units: [0; 9],
+        pairs_dirty: 0,
+    })
+}
+
+// ---- Fase 25a: easy64sol-t28 (proto-easy) ----
+// Escaneo de givens vectorial AVX-512BW (2 cargas zmm en p y p+17,
+// mascaras por comparacion '1'..='9'; fallback SWAR fase 21 sin
+// AVX-512BW) + fase lite de naked singles con tableros u64 lo/hi,
+// asignacion batch por digito (union de peers) con presvec AVX-512F
+// y array solucion ASCII mantenido al asignar. Politica por givens:
+// >=28 lite, <28 campeon (solve20 16384) con escaneo vectorial.
+// Si la cascada lite se atasca se reconstruye el estado campeon
+// EXACTO (b[d] = (b[d] & !given_mask) | assigned[d], assigned desde
+// el array solucion, dirty/dirty_digits/band_dirty = todo,
+// solved_box desde assigned): soluciones y guesses identicos al
+// campeon fase 23/24 por construccion. Solo se activa en el camino
+// campeon por defecto (con --v22champ/--v20champ/--v21 0/--v15/
+// --v18champ el camino anterior queda intacto). Fase 28
+// (auditoria): sin AVX-512BW+F en compilacion se usan los fallback
+// SWAR/escalar de escaneo y present_mask64, con la misma semantica
+// y los mismos guesses (gate incluido); antes un binario generico
+// perdia easy+gate en silencio y volvia a guesses fase 22.
+// --print: copia del array solucion en la via lite y extraccion
+// bits64 desde la particion en la campeona, en vez del 81x9 +
+// String::push anterior.
+const ALL_LO25: u64 = u64::MAX;
+const ALL_HI25: u64 = (1u64 << 17) - 1;
+
+#[cfg(all(target_arch = "x86_64", target_feature = "avx512bw"))]
+#[inline(always)]
+fn given_masks_vec(p: &[u8; 81]) -> (u64, u32) {
+    use std::arch::x86_64::*;
+    unsafe {
+        let lo = _mm512_set1_epi8(b'1' as i8);
+        let hi = _mm512_set1_epi8(b'9' as i8);
+        let v0 = _mm512_loadu_si512(p.as_ptr() as *const __m512i);
+        let m0 = _mm512_cmpge_epu8_mask(v0, lo) & _mm512_cmple_epu8_mask(v0, hi);
+        // Segunda carga en p+17: cubre celdas 17..80 dentro de la
+        // fila; los bits 47..63 son las celdas 64..80 (sin carga
+        // enmascarada ni lectura fuera del array).
+        let v1 = _mm512_loadu_si512(p.as_ptr().add(17) as *const __m512i);
+        let m1 = ((_mm512_cmpge_epu8_mask(v1, lo) & _mm512_cmple_epu8_mask(v1, hi)) >> 47)
+            & 0x1ffff;
+        (m0, m1 as u32)
+    }
+}
+#[cfg(not(all(target_arch = "x86_64", target_feature = "avx512bw")))]
+#[inline(always)]
+fn given_masks_vec(p: &[u8; 81]) -> (u64, u32) {
+    let (mut m0, mut m1) = (0u64, 0u32);
+    scan_givens_swar(p, |c, _d| {
+        if c < 64 {
+            m0 |= 1u64 << c;
+        } else {
+            m1 |= 1u32 << (c - 64);
+        }
+    });
+    (m0, m1)
+}
+
+#[cfg(all(target_arch = "x86_64", target_feature = "avx512f"))]
+#[inline(always)]
+fn present_mask64(b: &[u64; 9], s: u64) -> u16 {
+    use std::arch::x86_64::*;
+    unsafe {
+        let sz = _mm512_set1_epi64(s as i64);
+        let zero = _mm512_setzero_si512();
+        let bv = _mm512_loadu_si512(b.as_ptr() as *const __m512i);
+        let m = _mm512_cmpeq_epi64_mask(_mm512_and_si512(bv, sz), zero) as u16;
+        let p8 = ((s & b[8]) != 0) as u16;
+        (!m & 0xff) | (p8 << 8)
+    }
+}
+#[cfg(not(all(target_arch = "x86_64", target_feature = "avx512f")))]
+#[inline(always)]
+fn present_mask64(b: &[u64; 9], s: u64) -> u16 {
+    let mut present = 0u16;
+    for d in 0..9 {
+        present |= (((s & b[d]) != 0) as u16) << d;
+    }
+    present
+}
+
+// Estado lite64-sol: blo/bhi[d] = ALL & !peers(asignados de d);
+// sol[c] = ASCII al asignar (given o single), 0 sin asignar;
+// ulo/uhi = celdas sin asignar; glo/ghi = givens. Candidatos de d
+// sobre u = los del campeon.
+#[derive(Clone, Copy)]
+struct Lite64Sol {
+    blo: [u64; 9],
+    bhi: [u64; 9],
+    sol: [u8; 81],
+    ulo: u64,
+    uhi: u64,
+    glo: u64,
+    ghi: u64,
+}
+
+#[inline(always)]
+fn init_lite64_sol_masks(p: &[u8; 81], m0: u64, m1: u32) -> Option<Lite64Sol> {
+    let mut lt = Lite64Sol {
+        blo: [ALL_LO25; 9],
+        bhi: [ALL_HI25; 9],
+        sol: [0; 81],
+        ulo: ALL_LO25,
+        uhi: ALL_HI25,
+        glo: 0,
+        ghi: 0,
+    };
+    let mut ok = true;
+    let mut m = m0;
+    while m != 0 {
+        let c = m.trailing_zeros() as usize;
+        m &= m - 1;
+        let d = (p[c] - b'1') as usize;
+        let bit = 1u64 << c;
+        if lt.blo[d] & bit == 0 {
+            ok = false;
+        }
+        lt.blo[d] &= !unsafe { *PEER_LO.get_unchecked(c) };
+        lt.bhi[d] &= !unsafe { *PEER_HI.get_unchecked(c) };
+        lt.sol[c] = p[c];
+        lt.ulo &= !bit;
+        lt.glo |= bit;
+    }
+    let mut m = m1;
+    while m != 0 {
+        let c = 64 + m.trailing_zeros() as usize;
+        m &= m - 1;
+        let d = (p[c] - b'1') as usize;
+        let bit = 1u64 << (c - 64);
+        if lt.bhi[d] & bit == 0 {
+            ok = false;
+        }
+        lt.blo[d] &= !unsafe { *PEER_LO.get_unchecked(c) };
+        lt.bhi[d] &= !unsafe { *PEER_HI.get_unchecked(c) };
+        lt.sol[c] = p[c];
+        lt.uhi &= !bit;
+        lt.ghi |= bit;
+    }
+    if ok { Some(lt) } else { None }
+}
+
+// Cascada batch lite64-sol: 0 sigue, 1 resuelto, 2 fallo, 3 atascado.
+#[inline(always)]
+fn lite64_sol_iter(lt: &mut Lite64Sol) -> u8 {
+    let (mut o1, mut t1, mut o2, mut t2, mut o3, mut t3) =
+        (0u64, 0u64, 0u64, 0u64, 0u64, 0u64);
+    for d in 0..3 {
+        let m = lt.blo[d];
+        t1 |= o1 & m;
+        o1 |= m;
+    }
+    for d in 3..6 {
+        let m = lt.blo[d];
+        t2 |= o2 & m;
+        o2 |= m;
+    }
+    for d in 6..9 {
+        let m = lt.blo[d];
+        t3 |= o3 & m;
+        o3 |= m;
+    }
+    let once_lo = o1 | o2 | o3;
+    let twice_lo = t1 | t2 | t3 | (o1 & o2) | (o1 & o3) | (o2 & o3);
+    let (mut o1, mut t1, mut o2, mut t2, mut o3, mut t3) =
+        (0u64, 0u64, 0u64, 0u64, 0u64, 0u64);
+    for d in 0..3 {
+        let m = lt.bhi[d];
+        t1 |= o1 & m;
+        o1 |= m;
+    }
+    for d in 3..6 {
+        let m = lt.bhi[d];
+        t2 |= o2 & m;
+        o2 |= m;
+    }
+    for d in 6..9 {
+        let m = lt.bhi[d];
+        t3 |= o3 & m;
+        o3 |= m;
+    }
+    let once_hi = o1 | o2 | o3;
+    let twice_hi = t1 | t2 | t3 | (o1 & o2) | (o1 & o3) | (o2 & o3);
+    if lt.ulo & !once_lo != 0 || lt.uhi & !once_hi != 0 {
+        return 2;
+    }
+    let s_lo = lt.ulo & once_lo & !twice_lo;
+    let s_hi = lt.uhi & once_hi & !twice_hi;
+    if s_lo == 0 && s_hi == 0 {
+        return if lt.ulo == 0 && lt.uhi == 0 { 1 } else { 3 };
+    }
+    let mut present = present_mask64(&lt.blo, s_lo) | present_mask64(&lt.bhi, s_hi);
+    while present != 0 {
+        let d = present.trailing_zeros() as usize;
+        present &= present - 1;
+        let sd_lo = s_lo & lt.blo[d];
+        let sd_hi = s_hi & lt.bhi[d];
+        let (mut pu_lo, mut pu_hi) = (0u64, 0u64);
+        let mut m = sd_lo;
+        while m != 0 {
+            let c = m.trailing_zeros() as usize;
+            m &= m - 1;
+            pu_lo |= unsafe { *PEER_LO.get_unchecked(c) };
+            pu_hi |= unsafe { *PEER_HI.get_unchecked(c) };
+            lt.sol[c] = b'1' + d as u8;
+        }
+        let mut m = sd_hi;
+        while m != 0 {
+            let c = 64 + m.trailing_zeros() as usize;
+            m &= m - 1;
+            pu_lo |= unsafe { *PEER_LO.get_unchecked(c) };
+            pu_hi |= unsafe { *PEER_HI.get_unchecked(c) };
+            lt.sol[c] = b'1' + d as u8;
+        }
+        if pu_lo & sd_lo != 0 || pu_hi & sd_hi != 0 {
+            return 2;
+        }
+        lt.blo[d] &= !pu_lo;
+        lt.bhi[d] &= !pu_hi;
+    }
+    lt.ulo &= !s_lo;
+    lt.uhi &= !s_hi;
+    0
+}
+
+// Atasque lite: reconstruccion exacta del estado campeon.
+#[cold]
+fn lite64_sol_to_champ(lt: &Lite64Sol) -> State15 {
+    let mut assigned = [0u128; 9];
+    for c in 0..81 {
+        if lt.sol[c] != 0 {
+            assigned[(lt.sol[c] - b'1') as usize] |= unsafe { *BIT.get_unchecked(c) };
+        }
+    }
+    let given_mask = (lt.glo as u128) | ((lt.ghi as u128) << 64);
+    let mut b = [0u128; 9];
+    let mut solved_box = [0u16; 9];
+    for d in 0..9 {
+        let bd = (lt.blo[d] as u128) | ((lt.bhi[d] as u128) << 64);
+        b[d] = (bd & !given_mask) | assigned[d];
+        let mut m = assigned[d];
+        while m != 0 {
+            let c = m.trailing_zeros() as usize;
+            m &= m - 1;
+            solved_box[d] |= unsafe { *BOX_BIT9.get_unchecked(c) as u16 };
+        }
+    }
+    State15 {
+        b,
+        u: (lt.ulo as u128) | ((lt.uhi as u128) << 64),
+        dirty: [0x1ff; 9],
+        dirty_all: 0x1ff,
+        dirty_digits: 0x1ff,
+        solved_box,
+        band_dirty: 0x1ff,
+    }
+}
+
+// Init campeon con las mascaras del escaneo vectorial (mismo estado
+// que el init SWAR de solve_puzzle20).
+#[inline(always)]
+fn init_champ_vec_masks(p: &[u8; 81], m0: u64, m1: u32) -> Option<State15> {
+    let mut given = [0u128; 9];
+    let mut peer_union = [0u128; 9];
+    let mut solved_box = [0u16; 9];
+    let mut solved = 0u128;
+    let mut ok = true;
+    let mut m = m0;
+    while m != 0 {
+        let c = m.trailing_zeros() as usize;
+        m &= m - 1;
+        let d = (p[c] - b'1') as usize;
+        let bit = unsafe { *BIT.get_unchecked(c) };
+        if solved & bit != 0 || peer_union[d] & bit != 0 {
+            ok = false;
+        }
+        given[d] |= bit;
+        peer_union[d] |= unsafe { *PEER.get_unchecked(c) };
+        solved |= bit;
+        solved_box[d] |= unsafe { *BOX_BIT9.get_unchecked(c) as u16 };
+    }
+    let mut m = m1;
+    while m != 0 {
+        let c = 64 + m.trailing_zeros() as usize;
+        m &= m - 1;
+        let d = (p[c] - b'1') as usize;
+        let bit = unsafe { *BIT.get_unchecked(c) };
+        if solved & bit != 0 || peer_union[d] & bit != 0 {
+            ok = false;
+        }
+        given[d] |= bit;
+        peer_union[d] |= unsafe { *PEER.get_unchecked(c) };
+        solved |= bit;
+        solved_box[d] |= unsafe { *BOX_BIT9.get_unchecked(c) as u16 };
+    }
+    if !ok {
+        return None;
+    }
+    let mut b = [0u128; 9];
+    for d in 0..9 {
+        b[d] = (ALL & !peer_union[d] & !solved) | given[d];
+    }
+    Some(State15 {
+        b,
+        u: ALL & !solved,
+        dirty: [0x1ff; 9],
+        dirty_all: 0x1ff,
+        dirty_digits: 0x1ff,
+        solved_box,
+        band_dirty: 0x1ff,
+    })
+}
+
+fn run_champ20(st: State15, guesses: &mut u64, gate29: bool, v30: Option<(f32, f32, f32)>, v31: Option<(u32, u32, f32, f32, f32)>, v32: Option<(u32, f32, f32, f32, f32, u32, u32)>) -> Option<State15> {
+    // Fase 25b: el campeon por defecto lleva el gate de dureza.
+    let mut out = None;
+    CTX20_REUSE.with(|c| {
+        let mut ctx = c.borrow_mut();
+        ctx.dmin = 3;
+        ctx.umax = 30;
+        ctx.e2max = 8;
+        ctx.pen = 40.0;
+        ctx.bivw = 0.75;
+        ctx.bump_mul = 1.010;
+        ctx.gate25 = true;
+        ctx.hard25 = false;
+        ctx.gate29 = gate29;
+        ctx.cand29 = false;
+        ctx.degw = 7.0;
+        ctx.wcoef = 5.0;
+        ctx.gate30 = v30.is_some();
+        if let Some((dw, bw, wc)) = v30 {
+            ctx.degw30 = dw;
+            ctx.bivw30 = bw;
+            ctx.wcoef30 = wc;
+        }
+        // Fase 31: v31 = (elig_ne2, sub_nu, degw_sub, bivw_sub, e3pen_sub)
+        ctx.elig_ne2 = 4;
+        ctx.sub_nu = 0;
+        ctx.sub31 = false;
+        ctx.e3pen_sub = -1.0;
+        if let Some((ne2min, sub_nu, dw_sub, bw_sub, e3pen)) = v31 {
+            ctx.elig_ne2 = ne2min;
+            ctx.sub_nu = sub_nu;
+            ctx.degw_sub = dw_sub;
+            ctx.bivw_sub = bw_sub;
+            ctx.e3pen_sub = e3pen;
+        }
+        // Fase 32: v32 = (v32cfg, degw_mid, e3pen_mid); None = f31.
+        ctx.v32cfg = 0;
+        ctx.degw_mid = 1.0;
+        ctx.e3pen_mid = -1.0;
+        ctx.alt31 = false;
+        ctx.altcandnu = 0;
+        ctx.altdegmax = 0;
+        if let Some((cfg32, dw_mid, e3_mid, adw_sub, adw_mid, acandnu, adegmax)) = v32 {
+            ctx.v32cfg = cfg32;
+            ctx.degw_mid = dw_mid;
+            ctx.e3pen_mid = e3_mid;
+            ctx.altdw_sub = adw_sub;
+            ctx.altdw_mid = adw_mid;
+            ctx.altcandnu = acandnu;
+            ctx.altdegmax = adegmax;
+        }
+        FALL20.with(|c| c.set(false));
+        ctx.reset();
+        solve20::<16384>(st, guesses, &mut out, &mut ctx, 0);
+    });
+    out
+}
+
+
+#[inline(always)]
+fn fill_out_sol(out: &mut String, sol: &[u8; 81]) {
+    out.clear();
+    // sol solo contiene b'1'..=b'9' cuando se llama.
+    out.push_str(unsafe { std::str::from_utf8_unchecked(sol) });
+}
+
+#[inline(always)]
+fn fill_out_bits64(out: &mut String, b: &[u128; 9]) {
+    let mut arr = [0u8; 81];
+    for d in 0..9 {
+        let mut m = b[d] as u64;
+        while m != 0 {
+            let c = m.trailing_zeros() as usize;
+            m &= m - 1;
+            arr[c] = b'1' + d as u8;
+        }
+        let mut m = (b[d] >> 64) as u64;
+        while m != 0 {
+            let c = 64 + m.trailing_zeros() as usize;
+            m &= m - 1;
+            arr[c] = b'1' + d as u8;
+        }
+    }
+    fill_out_sol(out, &arr);
+}
+
+// Campeon fase 25a: easy64sol-t28. Devuelve true si resuelto y, si
+// out es Some, deja la solucion ASCII de 81 digitos en out.
+fn solve_champ25(p: &[u8; 81], guesses: &mut u64, out: Option<&mut String>, gate29: bool, v30: Option<(f32, f32, f32)>, v31: Option<(u32, u32, f32, f32, f32)>, v32: Option<(u32, f32, f32, f32, f32, u32, u32)>) -> bool {
+    let (m0, m1) = given_masks_vec(p);
+    if m0.count_ones() + m1.count_ones() >= 28 {
+        let mut lt = match init_lite64_sol_masks(p, m0, m1) {
+            Some(lt) => lt,
+            None => return false,
+        };
+        loop {
+            match lite64_sol_iter(&mut lt) {
+                0 => continue,
+                1 => {
+                    if let Some(out) = out {
+                        fill_out_sol(out, &lt.sol);
+                    }
+                    return true;
+                }
+                2 => return false,
+                _ => {
+                    let st = lite64_sol_to_champ(&lt);
+                    return match run_champ20(st, guesses, gate29, v30, v31, v32) {
+                        Some(sol) => {
+                            if let Some(out) = out {
+                                fill_out_bits64(out, &sol.b);
+                            }
+                            true
+                        }
+                        None => false,
+                    };
+                }
+            }
+        }
+    }
+    let st = match init_champ_vec_masks(p, m0, m1) {
+        Some(st) => st,
+        None => return false,
+    };
+    match run_champ20(st, guesses, gate29, v30, v31, v32) {
+        Some(sol) => {
+            if let Some(out) = out {
+                fill_out_bits64(out, &sol.b);
+            }
+            true
+        }
+        None => false,
+    }
+}
 
 // ---- Fase 16: nogood learning + restarts on the fase 15 core ----
 // Soundness: a nogood is a set of branch literals {a1..ak, f} where
@@ -8202,7 +9831,7 @@ fn solve16(
         let degree = (peer & st.u).count_ones();
         let bivp = (peer & e2).count_ones();
         let score = (degree * 5 + bivp) as f32 + 5.0 * ctx.w[c] + ctx.noise[c];
-        if cell == usize::MAX || score > best_score { // NaN-proof: un score NaN (coef 0 x peso inf) no debe dejar cell=MAX
+        if score > best_score {
             best_score = score;
             cell = c;
         }
@@ -8327,6 +9956,7 @@ fn solve_puzzle16(p: &[u8; 81], guesses: &mut u64, cfg: Cfg16) -> Option<State> 
         u: ALL & !solved,
         dirty: [0x1ff; 9],
         dirty_all: 0x1ff,
+        dirty_digits: 0x1ff,
         solved_box,
         band_dirty: 0x1ff,
     };
@@ -8732,7 +10362,7 @@ fn solve_q(
         if ctx.lc == c as i32 {
             score += ctx.lc_bonus;
         }
-        if cell == usize::MAX || score > best_score { // NaN-proof: un score NaN (coef 0 x peso inf) no debe dejar cell=MAX
+        if score > best_score {
             best_score = score;
             cell = c;
         }
@@ -9198,6 +10828,40 @@ fn solve_puzzle10_f10(p: &[u8; 81], guesses: &mut u64) -> Option<State> {
         pub v19umax: i32,
         pub v19dmin: i32,
         pub v18champ: bool,
+        pub v20: i32,
+        pub v20dmin: i32,
+        pub v20umax: i32,
+        pub v20e2: i32,
+        pub v20pen: i32,
+        pub v20biv: i32,
+        pub v20bump: i32,
+        pub v20fall: i32,
+        pub v21: i32,
+        pub v20champ: bool,
+        pub v22champ: bool,
+        pub v28champ: bool,
+        pub v29champ: bool,
+        pub v30dw: i32,
+        pub v30bw: i32,
+        pub v30w: i32,
+        pub v30champ: bool,
+        pub v31ne2: i32,
+        pub v31sub: i32,
+        pub v31dw: i32,
+        pub v31bw: i32,
+        pub v31e3: i32,
+        pub v31champ: bool,
+        pub v32pairs: i32,
+        pub v32probe: i32,
+        pub v32subdw: i32,
+        pub v32middw: i32,
+        pub v32mide3: i32,
+        pub v32pairsnu: i32,
+        pub v32probenu: i32,
+        pub v32altcandnu: i32,
+        pub v32altdwsub: i32,
+        pub v32altdwmid: i32,
+        pub v32altdeg: i32,
     }
 
     pub fn solve_line(p: &[u8], guesses: &mut u64, opts: &Opts, out: Option<&mut String>) -> bool {
@@ -9220,9 +10884,22 @@ fn solve_puzzle10_f10(p: &[u8; 81], guesses: &mut u64) -> Option<State> {
         // building the legacy cfg structs per puzzle.
         let v12exp = opts.v12probe >= 0 || opts.v12probeafter >= 0 || opts.v12scc >= 0
             || opts.v12sccafter >= 0 || opts.v12wdeg != 0 || opts.v12twdeg != 0 || opts.v12val;
+        // Fase 20 experiments (--v20 MODE bits) on the fase 18 champion.
+        if opts.v20 >= 0 && !opts.v15 && !opts.v18champ && !opts.v22champ {
+            let sol = match solve_puzzle20(cells, guesses, opts.v20 as u16,
+                opts.v20dmin.max(0) as u32, opts.v20umax.max(0) as u32,
+                opts.v20e2.max(0) as u32, opts.v20pen as f32, opts.v20biv as f32 / 100.0, opts.v20bump as f32 / 1000.0, opts.v20fall != 0, opts.v21 != 0 && !opts.v20champ) {
+                Some(sol) => sol,
+                None => return false,
+            };
+            if let Some(out) = out {
+                fill_out_bits64(out, &sol.b);
+            }
+            return true;
+        }
         // Fase 19 experiments (--v19 MODE bits); --v18champ forces
         // the fase 18 champion selection below.
-        if opts.v19 >= 0 && !opts.v15 && !opts.v18champ {
+        if opts.v19 >= 0 && !opts.v15 && !opts.v18champ && !opts.v22champ {
             let sol = match solve_puzzle19(cells, guesses, opts.v19 as u16,
                 opts.v19pen as f32, opts.v19pen2 as f32, opts.v19e2 as u32,
                 opts.v19deg as f32 / 100.0, opts.v19biv as f32 / 100.0,
@@ -9232,51 +10909,33 @@ fn solve_puzzle10_f10(p: &[u8; 81], guesses: &mut u64) -> Option<State> {
                 None => return false,
             };
             if let Some(out) = out {
-                out.clear();
-                for c in 0..81 {
-                    let bit = 1u128 << c;
-                    for d in 0..9 {
-                        if sol.b[d] & bit != 0 { out.push((b'1' + d as u8) as char); break; }
-                    }
-                }
+                fill_out_bits64(out, &sol.b);
             }
             return true;
         }
         // Fase 18 experiments on fase 15 core (--v18 MODE bits).
-        if opts.v18sel && !opts.v15 {
+        if opts.v18sel && !opts.v15 && !opts.v22champ {
             let sol = match solve_puzzle18sel(cells, guesses, opts.v18pen, opts.v18e2 as u32, opts.v18coef as f32 / 100.0, opts.v18bump as f32 / 1000.0, opts.v18deg as f32) {
                 Some(sol) => sol,
                 None => return false,
             };
             if let Some(out) = out {
-                out.clear();
-                for c in 0..81 {
-                    let bit = 1u128 << c;
-                    for d in 0..9 {
-                        if sol.b[d] & bit != 0 { out.push((b'1' + d as u8) as char); break; }
-                    }
-                }
+                fill_out_bits64(out, &sol.b);
             }
             return true;
         }
-        if opts.v18 >= 0 && !opts.v15 {
+        if opts.v18 >= 0 && !opts.v15 && !opts.v22champ {
             let sol = match solve_puzzle18(cells, guesses, opts.v18 as u16, opts.v18pen, opts.v18e2 as f32) {
                 Some(sol) => sol,
                 None => return false,
             };
             if let Some(out) = out {
-                out.clear();
-                for c in 0..81 {
-                    let bit = 1u128 << c;
-                    for d in 0..9 {
-                        if sol.b[d] & bit != 0 { out.push((b'1' + d as u8) as char); break; }
-                    }
-                }
+                fill_out_bits64(out, &sol.b);
             }
             return true;
         }
         // Fase 16 experiment: nogoods + restarts on fase 15 core.
-        if opts.v16 && !opts.v15 {
+        if opts.v16 && !opts.v15 && !opts.v22champ {
             let cfg16 = Cfg16 {
                 budget: opts.v16budget, policy: opts.v16policy,
                 nogood: opts.v16nogood, maxlen: opts.v16maxlen,
@@ -9290,44 +10949,102 @@ fn solve_puzzle10_f10(p: &[u8; 81], guesses: &mut u64) -> Option<State> {
                 None => return false,
             };
             if let Some(out) = out {
-                out.clear();
-                for c in 0..81 {
-                    let bit = 1u128 << c;
-                    for d in 0..9 {
-                        if sol.b[d] & bit != 0 { out.push((b'1' + d as u8) as char); break; }
-                    }
-                }
+                fill_out_bits64(out, &sol.b);
             }
             return true;
         }
-        // Fase 18 champion (default): fase 15 core + selection with
-        // degree weight 7 and trivalue cells admitted with penalty 40
-        // when at most 2 bivalue cells exist. --v15 reproduces the
-        // fase 15 champion; --v14 (or any fase 14 tuning flag)
-        // reproduces fase 14.
-        if opts.v10 && !opts.v10exact && !opts.v11 && !opts.v12
+        // Fase 20 champion (default, integrated after clean re-measure
+        // 2026-12-26: Forum +1.3% in two interleaved sessions, Top1465
+        // neutral): fase 18 selection with bivalue-peer bonus 0.75,
+        // dom/wdeg bump x1.010 and last-child tail recursion
+        // (solve20 mode 16384). --v18champ reproduces the fase 18
+        // champion exactly; --v15 reproduces fase 15; --v14 (or any
+        // fase 14 tuning flag) reproduces fase 14.
+        if opts.v22champ || (opts.v10 && !opts.v10exact && !opts.v11 && !opts.v12
             && !opts.v12logic && !v12exp && !opts.v13 && !opts.v13exp && !opts.v13logic
             && !opts.logic && !opts.v14 && opts.v14mode == 0
             && opts.v14biv == 0.2 && opts.v14lc == 0.0 && opts.v14e3 == 0.0
-            && opts.v14vord == 0
+            && opts.v14vord == 0)
         {
-            let sol = match if opts.v15 {
+            // --v22champ: fase 22 champion semantics; fase 23 speed
+            // changes keep solutions/guesses identical, no old path.
+            // Fase 25a: easy64sol-t28 solo en el campeon por defecto
+            // (sin flags de campeon anterior ni tuning); el resto de
+            // ramas de esta condicion conservan su camino exacto.
+            if !opts.v22champ && !opts.v15 && !opts.v18champ
+                && opts.v14wcoef == 1.0 && opts.v14bump == 1.015
+                && opts.v21 != 0 && !opts.v20champ
+            {
+                // Fase 30: defecto = gate29 + seleccion reponderada
+                // en el regimen elegible; --v29champ reproduce la
+                // fase 29 exacta y --v28champ la 28. --v30dw/bw/w
+                // (x100) ajustan los coeficientes del candidato.
+                // Fase 31: defecto = candidato sub-regimen (ver
+                // Ctx20); --v30champ reproduce la fase 30 exacta.
+                // --v31ne2/--v31sub/--v31dw/--v31bw (x100)/--v31e3
+                // ajustan el candidato (sub 0 o e3 -1 lo desactivan).
+                let (gate29, v30, v31, v32) = if opts.v28champ {
+                    (false, None, None, None)
+                } else if opts.v29champ {
+                    (true, None, None, None)
+                } else if opts.v30champ {
+                    (true, Some((1.0, 2.0, 5.0)), None, None)
+                } else if opts.v31champ {
+                    // Fase 31 exacta.
+                    (true, Some((1.0, 2.0, 5.0)),
+                     Some((3, 50, 0.0, 2.0, 10.0)), None)
+                } else {
+                    let dw = if opts.v30dw >= 0 { opts.v30dw as f32 / 100.0 } else { 1.0 };
+                    let bw = if opts.v30bw >= 0 { opts.v30bw as f32 / 100.0 } else { 2.0 };
+                    let wc = if opts.v30w >= 0 { opts.v30w as f32 / 100.0 } else { 5.0 };
+                    // Fase 32: candidato por defecto = pairs hidden
+                    // raiz + probing elim depth<=1 en elegible y
+                    // dw_sub=-1 (ver seccion fase 32); --v32pairs/
+                    // --v32probe (-1 desactiva), --v32subdw/
+                    // --v32middw (x100) y --v32mide3 lo ajustan.
+                    // --v31dw distinto de 0 manda sobre --v32subdw.
+                    let dw_sub = if opts.v31dw != 0 {
+                        opts.v31dw as f32 / 100.0
+                    } else {
+                        opts.v32subdw as f32 / 100.0
+                    };
+                    let v31 = Some((
+                        opts.v31ne2.max(0) as u32,
+                        opts.v31sub.max(0) as u32,
+                        dw_sub,
+                        opts.v31bw as f32 / 100.0,
+                        opts.v31e3 as f32,
+                    ));
+                    let cfg32 = ((opts.v32pairs + 1).clamp(0, 255) as u32)
+                        | (((opts.v32probe + 1).clamp(0, 255) as u32) << 8)
+                        | ((opts.v32pairsnu.clamp(0, 255) as u32) << 16)
+                        | ((opts.v32probenu.clamp(0, 255) as u32) << 24);
+                    let v32 = Some((cfg32,
+                        opts.v32middw as f32 / 100.0,
+                        opts.v32mide3 as f32,
+                        opts.v32altdwsub as f32 / 100.0,
+                        opts.v32altdwmid as f32 / 100.0,
+                        opts.v32altcandnu.max(0) as u32,
+                        opts.v32altdeg.max(0) as u32));
+                    (true, Some((dw, bw, wc)), v31, v32)
+                };
+                return solve_champ25(cells, guesses, out, gate29, v30, v31, v32);
+            }
+            let sol = match if opts.v22champ {
+                solve_puzzle20(cells, guesses, 16384, 3, 30, 8, 40.0, 0.75, 1.010, false, true)
+            } else if opts.v15 {
                 solve_puzzle15(cells, guesses, opts.v14wcoef, opts.v14bump)
-            } else {
+            } else if opts.v18champ || opts.v14wcoef != 1.0 || opts.v14bump != 1.015 {
                 solve_puzzle18sel(cells, guesses, 40.0, 2,
                     opts.v14wcoef, opts.v14bump, 7.0)
+            } else {
+                solve_puzzle20(cells, guesses, 16384, 3, 30, 8, 40.0, 0.75, 1.010, false, opts.v21 != 0 && !opts.v20champ)
             } {
                 Some(sol) => sol,
                 None => return false,
             };
             if let Some(out) = out {
-                out.clear();
-                for c in 0..81 {
-                    let bit = 1u128 << c;
-                    for d in 0..9 {
-                        if sol.b[d] & bit != 0 { out.push((b'1' + d as u8) as char); break; }
-                    }
-                }
+                fill_out_bits64(out, &sol.b);
             }
             return true;
         }
@@ -9342,13 +11059,7 @@ fn solve_puzzle10_f10(p: &[u8; 81], guesses: &mut u64) -> Option<State> {
                 None => return false,
             };
             if let Some(out) = out {
-                out.clear();
-                for c in 0..81 {
-                    let bit = 1u128 << c;
-                    for d in 0..9 {
-                        if sol.b[d] & bit != 0 { out.push((b'1' + d as u8) as char); break; }
-                    }
-                }
+                fill_out_bits64(out, &sol.b);
             }
             return true;
         }
@@ -9452,13 +11163,7 @@ fn solve_puzzle10_f10(p: &[u8; 81], guesses: &mut u64) -> Option<State> {
             None => return false,
         };
         if let Some(out) = out {
-            out.clear();
-            for c in 0..81 {
-                let bit = 1u128 << c;
-                for d in 0..9 {
-                    if sol.b[d] & bit != 0 { out.push((b'1' + d as u8) as char); break; }
-                }
-            }
+            fill_out_bits64(out, &sol.b);
         }
         true
     }

@@ -242,3 +242,33 @@ de unidad (guesses 150 en Forum), bonus por peers e3, dirty
 refinado por eliminaciones reales, selección en dos pasadas y
 variantes de compilación/PGO. El banco queda tras `--v19 MODE`
 con parámetros, marcado frío para no degradar el campeón.
+
+## Resultado de las fases 20-32 (medido, ver README/PAPER)
+
+Fase 20: nuevo campeón por coeficientes (biv 0,75, bump 1,010,
+cola-recursión) tras re-medición en limpio. Fases 21-28 (noche de
+throughput): SIMD entre puzzles pierde en duros y queda como
+`--batch` opt-in; interleaving escalar no paga; latencia especulativa
+`--spec` gana en ráfaga y pierde en sostenido con cuota de CPU. En el
+campeón escalar pagaron init SWAR/vectorial, escaneo hidden sin
+dígitos muertos, singles sin bucle de dígitos vacíos, camino lite
+para fáciles, gate de guesses, LTO thin y auditoría: 103.972/s
+Top1465 y 15.176/s Forum en la medición final fase 28 (2,00×/2,61×
+tdoku misma sesión). La fase 26 demuestra el techo de la
+arquitectura: ninguna palanca nueva >2 % repetible.
+
+Fases 29-32 (loop adversarial): en vez de buscar técnicas en la
+literatura, recocido sobre pistas genera tableros donde el campeón
+vigente ramifica mucho, se diagnostica el canal explotado y se
+cierra con gates de raíz validados en reserva intacta y datasets
+neutros. Canales cerrados: orden de valores por etiqueta de dígito
+(fase 29, fail-first por casas restantes), peso del grado en el
+score de selección (fase 30, reponderación en régimen), orden
+fail-first invertido por el recocido (fase 31, sub-régimen nu≤50) y
+orden determinista por régimen (fase 32, régimen alt por rasgos de
+raíz). Resultado: corpus extreme propio de 53.278 a 222.200/s
+(4,17×, guesses 40,4→6,7) con neutros dentro del ruido entre
+sesiones. Lección: un corpus adversarial contra tu propio solver es
+una herramienta de diagnóstico más afilada que otro dataset neutro,
+siempre que la mejora se valide en reserva y no se sobreajuste a
+los tableros.

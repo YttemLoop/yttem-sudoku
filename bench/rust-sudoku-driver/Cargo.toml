@@ -1,0 +1,22 @@
+[package]
+name = "rust-sudoku-driver"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# OJO LICENCIA: la librería sudoku (Emerentius) es AGPL-3.0. Este
+# driver es código propio bajo la licencia del repo, pero el binario
+# que lo enlaza es obra combinada AGPL: no lo distribuyas ni lo
+# sirvas por red sin ofrecer el fuente completo bajo AGPL.
+[dependencies]
+sudoku = { git = "https://github.com/Emerentius/sudoku", rev = "b3f8f469" }
+
+[features]
+unchecked = ["sudoku/unchecked_indexing"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false

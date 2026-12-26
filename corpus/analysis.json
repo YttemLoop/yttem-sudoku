@@ -1,0 +1,236 @@
+{
+ "weights": {
+  "effort_champ": 0.447663661446718,
+  "effort_logic": 0.12672139173009672,
+  "density": 0.12365395792036335,
+  "entropy": 0.24196098890282192,
+  "resistance": 0.03,
+  "bivalue": 0.03
+ },
+ "fit": {
+  "ridge_beta": {
+   "effort_champ": 2.804665227244104,
+   "effort_logic": 0.6494965905734278,
+   "density": 0.6288983778554904,
+   "entropy": 1.4233453134247753,
+   "resistance": -0.1858685315020746,
+   "bivalue": -0.4132546920215824
+  },
+  "intercept": -0.8846571739969711,
+  "r2_log_time": 0.8784619656128854
+ },
+ "bands_thresholds": [
+  [
+   "easy",
+   0.0
+  ],
+  [
+   "medium",
+   20.0
+  ],
+  [
+   "hard",
+   40.0
+  ],
+  [
+   "extreme",
+   65.0
+  ]
+ ],
+ "own": {
+  "n": 5300,
+  "bands": {
+   "easy": 1075,
+   "medium": 3673,
+   "hard": 552,
+   "extreme": 0
+  },
+  "clues": {
+   "min": 21,
+   "p25": 25.0,
+   "median": 27.0,
+   "p75": 34.0,
+   "p90": 41.0,
+   "max": 46,
+   "mean": 29.79320754716981
+  },
+  "guesses_champ": {
+   "min": 0,
+   "p25": 0.0,
+   "median": 0.0,
+   "p75": 1.0,
+   "p90": 3.0,
+   "max": 27,
+   "mean": 0.839622641509434
+  },
+  "guesses_logic": {
+   "min": 0,
+   "p25": 0.0,
+   "median": 0.0,
+   "p75": 0.0,
+   "p90": 0.0,
+   "max": 10,
+   "mean": 0.10207547169811321
+  },
+  "time_us_champ": {
+   "min": 0.68,
+   "p25": 0.96,
+   "median": 1.52,
+   "p75": 2.12,
+   "p90": 2.96,
+   "max": 279.25,
+   "mean": 2.3152075471698113
+  },
+  "yci": {
+   "min": 11.88,
+   "p25": 21.1,
+   "median": 24.85,
+   "p75": 32.644999999999996,
+   "p90": 40.301,
+   "max": 64.15,
+   "mean": 26.76787924528302
+  },
+  "propagation_only_frac": 0.7337735849056604,
+  "solved_by_singles_frac": 0.6650943396226415,
+  "spearman_yci_time": 0.9234106160271637,
+  "spearman_yci_guesses": 0.7764953450157032,
+  "spearman_clues_guesses": -0.4219519354779574,
+  "spearman_guesses_time": 0.7243090732743456
+ },
+ "top1465": {
+  "n": 1465,
+  "bands": {
+   "easy": 0,
+   "medium": 179,
+   "hard": 1180,
+   "extreme": 106
+  },
+  "clues": {
+   "min": 17,
+   "p25": 21,
+   "median": 23,
+   "p75": 24,
+   "p90": 25.0,
+   "max": 28,
+   "mean": 22.099658703071672
+  },
+  "guesses_champ": {
+   "min": 0,
+   "p25": 4,
+   "median": 8,
+   "p75": 14,
+   "p90": 24.0,
+   "max": 119,
+   "mean": 10.890102389078498
+  },
+  "guesses_logic": {
+   "min": 0,
+   "p25": 1,
+   "median": 2,
+   "p75": 5,
+   "p90": 8.0,
+   "max": 54,
+   "mean": 3.348122866894198
+  },
+  "time_us_champ": {
+   "min": 1.43,
+   "p25": 3.18,
+   "median": 4.83,
+   "p75": 7.48,
+   "p90": 11.56,
+   "max": 38.05,
+   "mean": 6.04881228668942
+  },
+  "yci": {
+   "min": 28.49,
+   "p25": 45.44,
+   "median": 52.44,
+   "p75": 58.04,
+   "p90": 63.43800000000001,
+   "max": 86.07,
+   "mean": 51.73676450511945
+  },
+  "propagation_only_frac": 0.040955631399317405,
+  "solved_by_singles_frac": 0.0,
+  "spearman_yci_time": 0.9310344960187449,
+  "spearman_yci_guesses": 0.9719954535989358,
+  "spearman_clues_guesses": 0.15035582153893715,
+  "spearman_guesses_time": 0.9596309453148486
+ },
+ "forum": {
+  "n": 375,
+  "bands": {
+   "easy": 0,
+   "medium": 0,
+   "hard": 39,
+   "extreme": 336
+  },
+  "clues": {
+   "min": 20,
+   "p25": 22.0,
+   "median": 22,
+   "p75": 23.0,
+   "p90": 23.0,
+   "max": 24,
+   "mean": 22.032
+  },
+  "guesses_champ": {
+   "min": 3,
+   "p25": 45.0,
+   "median": 94,
+   "p75": 147.5,
+   "p90": 205.60000000000014,
+   "max": 440,
+   "mean": 106.78133333333334
+  },
+  "guesses_logic": {
+   "min": 2,
+   "p25": 17.0,
+   "median": 36,
+   "p75": 61.0,
+   "p90": 109.0,
+   "max": 237,
+   "mean": 47.08266666666667
+  },
+  "time_us_champ": {
+   "min": 2.85,
+   "p25": 19.745,
+   "median": 39.85,
+   "p75": 64.33,
+   "p90": 91.034,
+   "max": 316.61,
+   "mean": 47.213440000000006
+  },
+  "yci": {
+   "min": 45.45,
+   "p25": 72.44,
+   "median": 80.72,
+   "p75": 85.37,
+   "p90": 87.208,
+   "max": 87.98,
+   "mean": 77.83349333333334
+  },
+  "propagation_only_frac": 0.0,
+  "solved_by_singles_frac": 0.0,
+  "spearman_yci_time": 0.9463579483028062,
+  "spearman_yci_guesses": 0.9539909121149366,
+  "spearman_clues_guesses": 0.01849529487295057,
+  "spearman_guesses_time": 0.9866460467563032
+ },
+ "coherence": {
+  "own_frac_above_forum_median_yci": 0.0,
+  "own_frac_above_top1465_median_yci": 0.007547169811320755,
+  "own_max_yci": 64.15,
+  "forum_median_yci": 80.72,
+  "top1465_median_yci": 52.44,
+  "own_max_guesses_champ": 27,
+  "forum_median_guesses_champ": 94
+ },
+ "splits": {
+  "easy": 1075,
+  "medium": 1465,
+  "hard": 552,
+  "extreme": 0,
+  "top375": 375
+ }
+}

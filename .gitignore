@@ -1,0 +1,10 @@
+/target
+/data
+*.zip
+bench/results/
+bench/rust-sudoku-driver/target
+.DS_Store
+corpus/*.sqlite
+corpus/raw_*.json
+corpus/tdoku_classified.*
+corpus/build.log

@@ -1,0 +1,48 @@
+{
+  "fase": 29,
+  "splits": {
+    "yttem-extreme-f29-train": {
+      "n": 68,
+      "seed_split": 20261229,
+      "guesses_champ28": 40.4,
+      "guesses_fase29": 21.1
+    },
+    "yttem-extreme-f29-holdout": {
+      "n": 66,
+      "seed_split": 20261229,
+      "guesses_champ28": 40.3,
+      "guesses_fase29": 21.5
+    },
+    "yttem-extreme-f29new-train": {
+      "n": 25,
+      "seed_split": 20261233,
+      "guesses_champ28": 37.1,
+      "guesses_fase29": 22.7
+    },
+    "yttem-extreme-f29new-holdout": {
+      "n": 26,
+      "seed_split": 20261233,
+      "guesses_champ28": 43.7,
+      "guesses_fase29": 19.5
+    }
+  },
+  "generation": {
+    "script": "corpus/extreme_f29.py",
+    "seeds": [
+      20261230,
+      20261231,
+      20261232
+    ],
+    "evals": [
+      90000,
+      60000,
+      90000
+    ],
+    "fresh_archived": 51,
+    "min_guesses": 30,
+    "uniqueness": "--count tope 2",
+    "seed_source": "piloto (20261230, 2 archivados) y split train (20261231/32, 49 archivados)"
+  },
+  "improvement": "orden de valores por candidatos ascendentes en ramas bivaluadas si raiz ne2>=4 y nu<=56 (gate29/cand29); --v28champ reproduce fase 28",
+  "bench_json": "bench/fase29-*.json"
+}

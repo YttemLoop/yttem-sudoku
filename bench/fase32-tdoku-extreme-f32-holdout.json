@@ -1,0 +1,116 @@
+{
+ "dataset": "corpus/splits/yttem-extreme-f32-holdout.txt",
+ "puzzles": 78,
+ "repeat": 400,
+ "rounds": 5,
+ "solvers": {
+  "fase32": {
+   "median_rate": 108198.0,
+   "iqr": [
+    106824.0,
+    108553.0
+   ],
+   "min": 105668.0,
+   "max": 109034.0,
+   "guesses_per": 13.7,
+   "median_wall": 0.2920094319997588,
+   "median_cpu": 0.2915569999999992,
+   "verify": {
+    "solutions": 78,
+    "error": null,
+    "returncode": 0
+   },
+   "rounds": [
+    {
+     "rate": 106824.0,
+     "wall": 0.3155141999995976,
+     "cpu": 0.2959550000000011,
+     "guesses_per": 13.7,
+     "solved": 31200
+    },
+    {
+     "rate": 108198.0,
+     "wall": 0.2920094319997588,
+     "cpu": 0.2915569999999992,
+     "guesses_per": 13.7,
+     "solved": 31200
+    },
+    {
+     "rate": 109034.0,
+     "wall": 0.2898652330004552,
+     "cpu": 0.28929199999999966,
+     "guesses_per": 13.7,
+     "solved": 31200
+    },
+    {
+     "rate": 105668.0,
+     "wall": 0.2989430019988504,
+     "cpu": 0.2985450000000007,
+     "guesses_per": 13.7,
+     "solved": 31200
+    },
+    {
+     "rate": 108553.0,
+     "wall": 0.29122496400304954,
+     "cpu": 0.2907069999999976,
+     "guesses_per": 13.7,
+     "solved": 31200
+    }
+   ]
+  },
+  "tdoku": {
+   "median_rate": 90472.0,
+   "iqr": [
+    89286.8,
+    91833.9
+   ],
+   "min": 88264.8,
+   "max": 93294.0,
+   "guesses_per": 5.94,
+   "median_wall": 4.067215079001471,
+   "median_cpu": 4.054228000000002,
+   "verify": {
+    "solutions": 78,
+    "error": null,
+    "returncode": 0
+   },
+   "rounds": [
+    {
+     "rate": 89286.8,
+     "wall": 4.071667034000711,
+     "cpu": 4.064558,
+     "guesses_per": 5.94,
+     "solved": 178574
+    },
+    {
+     "rate": 93294.0,
+     "wall": 4.066055629002221,
+     "cpu": 4.065346999999999,
+     "guesses_per": 5.94,
+     "solved": 186588
+    },
+    {
+     "rate": 91833.9,
+     "wall": 4.067215079001471,
+     "cpu": 4.020066,
+     "guesses_per": 5.94,
+     "solved": 183668
+    },
+    {
+     "rate": 90472.0,
+     "wall": 4.065878002002137,
+     "cpu": 4.054228000000002,
+     "guesses_per": 5.93,
+     "solved": 180944
+    },
+    {
+     "rate": 88264.8,
+     "wall": 4.071089637000114,
+     "cpu": 3.9596780000000003,
+     "guesses_per": 5.94,
+     "solved": 176530
+    }
+   ]
+  }
+ }
+}

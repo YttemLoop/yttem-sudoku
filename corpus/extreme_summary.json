@@ -1,0 +1,67 @@
+{
+ "extreme_n": 134,
+ "yci": {
+  "n": 134,
+  "min": 65.0,
+  "median": 67.88,
+  "p90": 71.37,
+  "max": 75.74,
+  "mean": 68.3
+ },
+ "guesses_champ": {
+  "n": 134,
+  "min": 22,
+  "median": 38,
+  "p90": 58,
+  "max": 69,
+  "mean": 40.2
+ },
+ "guesses_logic": {
+  "n": 134,
+  "min": 1,
+  "median": 11,
+  "p90": 21,
+  "max": 35,
+  "mean": 12.0
+ },
+ "guesses_tdoku": {
+  "n": 134,
+  "min": 1,
+  "median": 3,
+  "p90": 14,
+  "max": 20,
+  "mean": 5.5
+ },
+ "clues": {
+  "n": 134,
+  "min": 22,
+  "median": 25,
+  "p90": 25,
+  "max": 26,
+  "mean": 24.2
+ },
+ "dual_subset_tdoku_ge_8": 39,
+ "dual_guesses_tdoku": {
+  "n": 39,
+  "min": 8,
+  "median": 14,
+  "p90": 18,
+  "max": 20,
+  "mean": 13.6
+ },
+ "dual_guesses_champ": {
+  "n": 39,
+  "min": 27,
+  "median": 35,
+  "p90": 58,
+  "max": 58,
+  "mean": 38.7
+ },
+ "forum_reference": {
+  "n": 375,
+  "yci_median": 80.7,
+  "guesses_champ_median": 94,
+  "guesses_champ_mean": 106.8,
+  "guesses_tdoku_mean": 110.13
+ }
+}

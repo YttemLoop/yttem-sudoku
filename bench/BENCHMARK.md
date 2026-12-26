@@ -1,8 +1,12 @@
-# Comparativa en igualdad de condiciones (fase 18)
+# Comparativa en igualdad de condiciones (fases 18-32)
 
 ## Estado: ejecutada contra tdoku y Rust Sudoku (2026-12-25)
 
-tdoku y Rust Sudoku se compilaron y midieron como cajas negras
+El usuario aprobó expresamente «compilar y ejecutar tdoku y Rust
+Sudoku para el benchmark» y, tras el aviso de riesgo de ejecución
+del sistema sobre el código clonado de Rust Sudoku, lo reconfirmó
+literalmente: «Sí, sabiendo el aviso, compila y ejecuta Rust Sudoku
+para el benchmark». Ambos se compilaron y midieron como cajas negras
 fuera del repo, en una única sesión entrelazada de tres solvers
 (fase 18c). fsss2, SK_BFORCE2 y JCZSolve siguen fuera por licencia
 no clara (ver tabla abajo).
@@ -52,7 +56,7 @@ Condiciones exactas:
 
 - tdoku: commit `af426180dc53aef89b82868e7b3fdfcf42165654`
   (2023-05-24), BSD-2-Clause, fuera del repo en
-  un directorio externo al repo. Build por su CMake:
+  un clon externo de tdoku. Build por su CMake:
   g++ 13.3.0 `-O3 -march=native` (variante: `-O3 -mavx512vl
   -mavx512bitalg`; otra variante `-mavx2` midió peor, 48.335/5.276 en
   cribado, y no entró en la tabla). Ejecución: su `run_benchmark -r 0
@@ -65,7 +69,7 @@ Condiciones exactas:
   `solver_dpll_triad_scc.cc`); no se parcheó código ajeno.
 - Rust Sudoku (Emerentius/sudoku): commit `b3f8f469` (2023-12-04),
   AGPL-3.0, fuera del repo en
-  un directorio externo al repo. Es una biblioteca
+  un clon externo de Rust Sudoku. Es una biblioteca
   sin binario de benchmark: se midió con un driver propio mínimo
   (`bench/rust-sudoku-driver/`, solo API pública documentada en su
   readme: parse una vez, `solution()` repetido, checksum para que el
@@ -86,9 +90,52 @@ Condiciones exactas:
   compilado contra `libtdoku_static.a` (`gcc -O3 -march=native`),
   salida filtrada por el wrapper y validada independientemente.
 
+## Comparativa tres solvers x cuatro datasets (fase 20, 2026-12-26)
+
+Misma máquina y sesión, 1 hilo, 11 rondas entrelazadas con orden
+rotado + 1 de calentamiento, harness `bench/bench.py`, soluciones
+de los tres solvers verificadas con el validador independiente en
+cada dataset (1.465/375/134/39, sin error). YTTEM es el campeón
+fase 20 ya integrado (biv 0,75, bump 1,010, cola-recursión);
+tdoku `-march=native` vía wrapper (`-t 2 -w 0.5`); Rust Sudoku
+configuración por defecto vía driver. Repeticiones por ronda:
+`-r 40` Top1465/Forum, `-r 200` extreme, `-r 500` extreme-dual.
+Crudo en `bench/fase20-3solvers-*.json`.
+
+| Dataset | YTTEM f20 | tdoku | Rust Sudoku | Guesses YTTEM/tdoku |
+|---|---:|---:|---:|---:|
+| Top1465 (1.465) | **83.350/s** | 51.668/s | 45.756/s | 10,9 / 8,95 |
+| Forum Hardest (375) | **12.087/s** | 5.836/s | 4.407/s | 105,4 / 110,3 |
+| yttem-extreme (134) | 51.436/s | 108.993/s | **162.204/s** | 40,4 / 5,55 |
+| yttem-extreme-dual (39) | 72.035/s | 55.766/s | **126.570/s** | 38,8 / 13,64 |
+
+Rust Sudoku no reporta guesses (su API no expone contador).
+Ratios: en los datasets ajenos ganamos a tdoku 1,61x (Top1465)
+y 2,07x (Forum) y a Rust Sudoku 1,82x y 2,74x, coherente con la
+fase 18c. En yttem-extreme perdemos contra tdoku por 2,12x y
+contra Rust Sudoku por 3,15x; en extreme-dual ganamos a tdoku
+1,29x pero Rust Sudoku nos gana 1,76x.
+
+**Lectura honesta del sesgo:** yttem-extreme no es un benchmark
+neutral: los tableros se generaron optimizando contra nuestro
+propio solver (YCI>=65, esfuerzo del campeón), así que seleccionan
+exactamente los tableros donde nuestro propagador/selección sufre
+(40,4 guesses/puzzle) y donde otros propagadores apenas ramifican
+(tdoku 5,55). Es un test de estrés sesgado contra nosotros, útil
+para encontrar debilidades propias, no para ordenar solvers. El
+dual (optimizado también contra tdoku) mitiga el sesgo —tdoku
+sube a 13,64 guesses y pasamos a ganarle— pero no lo elimina:
+Rust Sudoku, contra el que no se optimizó ninguno de los dos,
+gana en ambos extreme con holgura, lo que sugiere que esos
+tableros son en realidad fáciles para un propagador distinto del
+nuestro. La ordenación defendible sigue siendo la de los
+datasets ajenos (Top1465/Forum), con las cautelas de hardware y
+compilador de arriba: 1.º entre los tres medidos en esta máquina,
+no título mundial.
+
 ## Disponibilidad y licencias (verificado por búsqueda pública)
 
-| Solver | Fuente pública | Licencia | ¿Medible? |
+| Solver | Fuente pública | Licencia | ¿Medible si hay aprobación? |
 |---|---|---|---|
 | tdoku (T. Dillon) | github.com/t-dillon/tdoku | BSD-2-Clause | Sí: compilar y ejecutar para benchmark está permitido por la licencia. |
 | Rust Sudoku (Emerentius) | github.com/Emerentius/sudoku | AGPL-3.0 | Sí, como caja negra; no incorporar su código al nuestro. Medido en la fase 18c compilando el crate directamente con cargo + `target-cpu=native` (su setup histórico en tdoku/other pedía clang 9/10/11, innecesario por esta vía). |
@@ -105,7 +152,7 @@ para completar la tabla, no para decidir la posición de cabeza.
 
 README decía que no se pudo compilar tdoku en esta máquina. Hoy consta:
 git 2.43.0, cmake 3.28.3, g++ 13.3.0 y python3 presentes; **`clang++`
-ausente**; cargo/rustc instalados.
+ausente**; cargo/rustc del toolchain habitual.
 El setup de Rust Sudoku dentro de tdoku pedía clang 9/10/11, así que
 una compilación «con todo» fallaría por ahí; el núcleo tdoku solo
 necesita C++17/CMake. No consta que esa fuera la causa original; es la
@@ -145,15 +192,26 @@ soluciones verificadas por el validador independiente. Coherente con
 la cifra de cierre de la fase 15 (84.179/11.934) dentro de la deriva
 entre sesiones (~10 %).
 
-## Fase 19 (sin nuevo campeón)
+## Cierre del loop adversarial (fase 32, 2026-12-26)
 
-Medición final de la fase 19 con este harness, 15 rondas
-entrelazadas, `-r 40`, 1 hilo, soluciones verificadas (crudo en
-`fase19-top1465.json` y `fase19-forum.json`): Top1465 campeón
-fase 18 **82.623/s**, modo 0 del banco `--v19` 82.823/s (+0,2 %),
-candidato e3+vord 80.774/s (−2,2 %); Forum campeón **12.003/s**,
-modo 0 11.947/s (−0,5 %), candidato 11.972/s (−0,3 %) con guesses
-94,9 frente a 106,8 del campeón. Ninguna variante ganó velocidad
-repetible en ambos datasets: el defecto sigue siendo el campeón
-fase 18 (`--v18champ` lo reproduce) y el banco queda tras
-`--v19 MODE` con parámetros. Detalle en PAPER.md, fase 19.
+Campeón fase 32 frente a fase 28 y tdoku caja negra, misma sesión
+entrelazada (11 rondas, mediana, 1 hilo; crudo
+`bench/fase32-cierre-*.json`, `bench/fase32-tdoku-*.json`):
+
+| Dataset | Fase 28 | Fase 32 | Factor | tdoku |
+|---|---:|---:|---:|---:|
+| extreme completo (134) | 53.278/s · 40,4 g | **222.200/s · 6,7 g** | **4,17×** | 93.419/s · 5,55 g |
+| extreme dual (39) | 63.810/s · 38,8 g | **158.191/s · 12,3 g** | **2,48×** | — |
+| Top1465 (1.465) | 102.376/s · 10,9 g | 99.525/s · 10,8 g | 0,97× | 46.945/s · 8,95 g |
+| Forum Hardest (375) | 14.924/s · 99,1 g | 14.752/s · 99,1 g | 0,99× | 5.167/s · 109,9 g |
+| Kaggle 20k | 1.230.381/s | **1.243.764/s** | 1,01× | — |
+| 17 pistas 20k | 212.309/s | 209.774/s | 0,99× | — |
+
+El corpus extreme propio está sesgado contra nosotros por
+construcción (generado optimizando contra nuestro solver); no es un
+benchmark neutral entre solvers, es el estrés que alimentó el loop
+adversarial de las fases 29-32. En la medición final de la fase 28
+(otra sesión) el campeón hizo 103.972/s en Top1465 y 15.176/s en
+Forum frente a 51.981/5.806 de tdoku (2,00×/2,61×; crudo
+`bench/fase28-final-*.json`). Datos crudos de todas las fases
+20-32 en `bench/fase2*.json` y `bench/fase3*.json`.

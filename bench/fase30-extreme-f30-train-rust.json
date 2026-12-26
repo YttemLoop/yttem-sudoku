@@ -1,0 +1,144 @@
+{
+ "dataset": "corpus/splits/yttem-extreme-f30-train.txt",
+ "puzzles": 88,
+ "repeat": 300,
+ "rounds": 7,
+ "solvers": {
+  "fase30": {
+   "median_rate": 168603.0,
+   "iqr": [
+    167905.0,
+    174578.0
+   ],
+   "min": 165727.0,
+   "max": 174893.0,
+   "guesses_per": 9.7,
+   "median_wall": 0.16047098000126425,
+   "median_cpu": 0.15975700000000004,
+   "verify": {
+    "solutions": 88,
+    "error": null,
+    "returncode": 0
+   },
+   "rounds": [
+    {
+     "rate": 174893.0,
+     "wall": 0.1549827999988338,
+     "cpu": 0.15401599999999993,
+     "guesses_per": 9.7,
+     "solved": 26400
+    },
+    {
+     "rate": 168271.0,
+     "wall": 0.16047098000126425,
+     "cpu": 0.15975700000000004,
+     "guesses_per": 9.7,
+     "solved": 26400
+    },
+    {
+     "rate": 167905.0,
+     "wall": 0.1609417969993956,
+     "cpu": 0.16049599999999975,
+     "guesses_per": 9.7,
+     "solved": 26400
+    },
+    {
+     "rate": 171618.0,
+     "wall": 0.15753505199973006,
+     "cpu": 0.15710500000000005,
+     "guesses_per": 9.7,
+     "solved": 26400
+    },
+    {
+     "rate": 168603.0,
+     "wall": 0.1616382819993305,
+     "cpu": 0.16074499999999992,
+     "guesses_per": 9.7,
+     "solved": 26400
+    },
+    {
+     "rate": 174578.0,
+     "wall": 0.15558102800059714,
+     "cpu": 0.15512800000000038,
+     "guesses_per": 9.7,
+     "solved": 26400
+    },
+    {
+     "rate": 165727.0,
+     "wall": 0.16451708400018106,
+     "cpu": 0.1639560000000002,
+     "guesses_per": 9.7,
+     "solved": 26400
+    }
+   ]
+  },
+  "rustsudoku": {
+   "median_rate": 118605.8,
+   "iqr": [
+    113478.2,
+    119361.5
+   ],
+   "min": 105014.7,
+   "max": 119690.9,
+   "guesses_per": null,
+   "median_wall": 0.226865850001559,
+   "median_cpu": 0.22632200000000013,
+   "verify": {
+    "solutions": 88,
+    "error": null,
+    "returncode": 0
+   },
+   "rounds": [
+    {
+     "rate": 113478.2,
+     "wall": 0.23639488700064248,
+     "cpu": 0.23578300000000002,
+     "guesses_per": null,
+     "solved": 26400
+    },
+    {
+     "rate": 117603.0,
+     "wall": 0.22809623699868098,
+     "cpu": 0.22771999999999992,
+     "guesses_per": null,
+     "solved": 26400
+    },
+    {
+     "rate": 119690.9,
+     "wall": 0.2240346690014121,
+     "cpu": 0.22365400000000024,
+     "guesses_per": null,
+     "solved": 26400
+    },
+    {
+     "rate": 105014.7,
+     "wall": 0.2573723709992919,
+     "cpu": 0.2569459999999999,
+     "guesses_per": null,
+     "solved": 26400
+    },
+    {
+     "rate": 118904.8,
+     "wall": 0.22626114299964684,
+     "cpu": 0.2257960000000001,
+     "guesses_per": null,
+     "solved": 26400
+    },
+    {
+     "rate": 119361.5,
+     "wall": 0.22523753499990562,
+     "cpu": 0.2248019999999995,
+     "guesses_per": null,
+     "solved": 26400
+    },
+    {
+     "rate": 118605.8,
+     "wall": 0.226865850001559,
+     "cpu": 0.22632200000000013,
+     "guesses_per": null,
+     "solved": 26400
+    }
+   ]
+  }
+ }
+}

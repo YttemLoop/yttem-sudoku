@@ -1,0 +1,98 @@
+{
+ "fase": 31,
+ "generation": {
+  "script": "corpus/extreme_f31.py",
+  "runs": [
+   {
+    "mode": "pure",
+    "seed": 20261239,
+    "evals": 200000,
+    "seeds_from": "splits entrenamiento f30+f29+f29new",
+    "min_guesses": 20,
+    "out": "extreme_f31.jsonl"
+   },
+   {
+    "mode": "boundary",
+    "seed": 20261240,
+    "evals": 200000,
+    "seeds_from": "splits entrenamiento f30+f29+f29new",
+    "min_guesses": 20,
+    "out": "extreme_f31b.jsonl"
+   },
+   {
+    "mode": "pure",
+    "seed": 20261242,
+    "evals": 200000,
+    "seeds_from": "splits/yttem-hard.txt (piloto)",
+    "min_guesses": 18,
+    "out": "extreme_f31c.jsonl"
+   },
+   {
+    "mode": "boundary",
+    "seed": 20261243,
+    "evals": 200000,
+    "seeds_from": "splits/yttem-hard.txt (piloto)",
+    "min_guesses": 18,
+    "out": "extreme_f31d.jsonl"
+   }
+  ],
+  "objective": "guesses campeon fase 30 (replica exacta); boundary suma +12 si raiz justo fuera del regimen elegible",
+  "uniqueness": "--count tope 2 en candidato plausible y en lote al fusionar (solved=n), soluciones --print = registradas",
+  "min_clue_distance_vs_existing_and_internal": 4,
+  "max_per_solution": 8
+ },
+ "all": {
+  "n": 105,
+  "guesses_mean": 23.76,
+  "guesses_median": 22,
+  "guesses_max": 64,
+  "root_ne2_median": 8,
+  "root_nu_median": 48,
+  "eligible": 96,
+  "boundary_zone": 8,
+  "clues_mean": 23.92,
+  "distinct_solutions": 43,
+  "modes": {
+   "pure": 51,
+   "boundary": 54
+  }
+ },
+ "splits": {
+  "yttem-extreme-f31-train": {
+   "n": 53,
+   "guesses_mean": 23.57,
+   "guesses_median": 22,
+   "guesses_max": 61,
+   "root_ne2_median": 8,
+   "root_nu_median": 48,
+   "eligible": 49,
+   "boundary_zone": 4,
+   "clues_mean": 23.85,
+   "distinct_solutions": 28,
+   "modes": {
+    "pure": 29,
+    "boundary": 24
+   }
+  },
+  "yttem-extreme-f31-holdout": {
+   "n": 52,
+   "guesses_mean": 23.96,
+   "guesses_median": 22.0,
+   "guesses_max": 64,
+   "root_ne2_median": 8.0,
+   "root_nu_median": 47.5,
+   "eligible": 47,
+   "boundary_zone": 4,
+   "clues_mean": 24,
+   "distinct_solutions": 33,
+   "modes": {
+    "pure": 22,
+    "boundary": 30
+   }
+  }
+ },
+ "seed_split": 20261244,
+ "min_distance_train_holdout": 4,
+ "improvement": "elegible ampliado a ne2>=3; sub-regimen raiz nu<=50 dentro del elegible: orden de valores houses_desc, score degree*0+bivp*2+5*w y admision e3 con penalizacion 10; fuera, campeon fase 30 exacto; --v30champ reproduce fase 30, --v29champ la 29, --v28champ la 28; --v31ne2/--v31sub/--v31dw/--v31bw (x100)/--v31e3 ajustan el candidato",
+ "bench_json": "bench/fase31-*.json"
+}

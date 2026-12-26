@@ -1,0 +1,112 @@
+{
+ "fase": 32,
+ "all": {
+  "n": 156,
+  "guesses_mean": 20.02,
+  "guesses_median": 19.0,
+  "guesses_max": 47,
+  "guesses_min": 13,
+  "root_ne2_median": 9.0,
+  "root_nu_median": 49.0,
+  "regimes": {
+   "mid": 56,
+   "out": 7,
+   "sub": 93
+  },
+  "clues_mean": 24.01,
+  "distinct_solutions": 55,
+  "modes": {
+   "pure": 80,
+   "sub": 49,
+   "mid": 27
+  }
+ },
+ "splits": {
+  "yttem-extreme-f32-train": {
+   "n": 78,
+   "guesses_mean": 20.15,
+   "guesses_median": 19.0,
+   "guesses_max": 47,
+   "guesses_min": 13,
+   "root_ne2_median": 9.0,
+   "root_nu_median": 49.0,
+   "regimes": {
+    "mid": 28,
+    "out": 3,
+    "sub": 47
+   },
+   "clues_mean": 24.1,
+   "distinct_solutions": 41,
+   "modes": {
+    "pure": 39,
+    "sub": 26,
+    "mid": 13
+   }
+  },
+  "yttem-extreme-f32-holdout": {
+   "n": 78,
+   "guesses_mean": 19.88,
+   "guesses_median": 18.5,
+   "guesses_max": 44,
+   "guesses_min": 13,
+   "root_ne2_median": 8.5,
+   "root_nu_median": 49.0,
+   "regimes": {
+    "mid": 28,
+    "out": 4,
+    "sub": 46
+   },
+   "clues_mean": 23.91,
+   "distinct_solutions": 39,
+   "modes": {
+    "pure": 41,
+    "mid": 14,
+    "sub": 23
+   }
+  }
+ },
+ "seed_split": 20261249,
+ "generation": {
+  "script": "corpus/extreme_f32.py",
+  "runs": [
+   {
+    "mode": "pure",
+    "seed": 20261245,
+    "evals": 150000,
+    "seeds_from": "splits entrenamiento f31+f30+f29+f29new",
+    "min_guesses": 16,
+    "out": "extreme_f32.jsonl"
+   },
+   {
+    "mode": "mid",
+    "seed": 20261246,
+    "evals": 150000,
+    "seeds_from": "splits entrenamiento f31+f30+f29+f29new",
+    "min_guesses": 16,
+    "out": "extreme_f32b.jsonl"
+   },
+   {
+    "mode": "sub",
+    "seed": 20261247,
+    "evals": 150000,
+    "seeds_from": "splits/yttem-hard.txt (piloto, uniforme)",
+    "min_guesses": 16,
+    "out": "extreme_f32c.jsonl"
+   },
+   {
+    "mode": "pure",
+    "seed": 20261248,
+    "evals": 150000,
+    "seeds_from": "splits/yttem-hard.txt (piloto, uniforme)",
+    "min_guesses": 16,
+    "out": "extreme_f32d.jsonl"
+   }
+  ],
+  "objective": "guesses campeon fase 31 (replica exacta proto-f32/replica32.py cfg31); mid/sub suman +10 si la raiz cae en nu 51-56 / nu<=50 elegible; archiva >=16 o >=13 en zona del modo",
+  "uniqueness": "--count tope 2 en candidato plausible y en lote al fusionar (solved=156), soluciones --print = registradas, guesses replica = registrados",
+  "min_clue_distance_vs_existing_and_internal": 4,
+  "max_per_solution": 8
+ },
+ "improvement": "regimen alt de raiz dentro del elegible (cand/nu<=3.55 y grado medio de celdas bivaluadas<=11.4): orden de valores invertido (sub houses_asc, medio houses_desc) y dw alt -1 sub / -0.5 medio; fuera, campeon fase 31 exacto; --v31champ reproduce la 31, --v30champ la 30, --v29champ la 29, --v28champ la 28; --v32altcandnu/--v32altdeg/--v32altdwsub/--v32altdwmid ajustan el candidato y --v32pairs/--v32probe activan pairs/probing descartados por coste",
+ "bench_json": "bench/fase32-*.json"
+}

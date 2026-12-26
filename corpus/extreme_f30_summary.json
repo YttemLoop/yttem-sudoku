@@ -1,0 +1,39 @@
+{
+ "fase": 30,
+ "generation": {
+  "script": "corpus/extreme_f30.py",
+  "seeds": [
+   20261234,
+   20261237
+  ],
+  "evals": [
+   200000,
+   200000
+  ],
+  "archived": 177,
+  "min_guesses": 25,
+  "seed_source": "splits entrenamiento fase29 (f29-train + f29new-train), nunca holdout",
+  "uniqueness": "--count tope 2 verificado en lote (solved=n) y soluciones --print = registradas",
+  "min_clue_distance_internal": 4,
+  "min_clue_distance_vs_existing": 4,
+  "max_unique_guesses_seen": 86
+ },
+ "splits": {
+  "yttem-extreme-f30-train": {
+   "n": 88,
+   "seed_split": 20261238,
+   "guesses_champ29": 38.74,
+   "guesses_fase30": 9.69
+  },
+  "yttem-extreme-f30-holdout": {
+   "n": 89,
+   "seed_split": 20261238,
+   "guesses_champ29": 38.6,
+   "guesses_fase30": 10.6
+  }
+ },
+ "guesses_champ29_mean": 38.67,
+ "guesses_champ29_max": 74,
+ "improvement": "seleccion reponderada en regimen elegible fase29 (raiz ne2>=4 y nu<=56): score degree*1 + bivp*2 + 5*w en vez de degree*7 + bivp*0.75 + 5*w; --v29champ reproduce fase29 exacta, --v28champ la 28; --v30dw/bw/w (x100) ajustan",
+ "bench_json": "bench/fase30-*.json"
+}

@@ -4,13 +4,16 @@
 Recocido sobre pistas preservando la solucion (mutaciones solo anaden
 pistas de la solucion o retiran pistas), unicidad verificada con
 --count (tope 2) en cada candidato plausible, objetivo = guesses
-del campeon fase 29 por defecto (binario congelado proto-f30/champ29).
+del campeon fase 29, evaluado con el solver del repo y el flag
+--v29champ (equivalente al binario congelado original proto-f30/champ29:
+3409 guesses en f30-train y 2854 en extreme, identicos).
 Semillas: splits de entrenamiento de la fase 29 (nunca holdout).
 Archivo con diversidad: distancia de pistas >= 4 frente a archivados
 y frente a todo el corpus extreme existente (extreme, dual, f29new
 train/holdout, hard, top375), tope 6 por solucion origen.
 
-Uso: python3 extreme_f30.py --solver ../proto-f30/champ29 --seed 20261234
+Uso (desde un clon limpio, tras `cargo build --release`):
+  python3 corpus/extreme_f30.py --seed 20261234
 """
 import argparse, json, math, os, random, re, subprocess, time
 
@@ -19,8 +22,8 @@ G_RE = re.compile(rb"guesses=(\d+)")
 S_RE = re.compile(rb"solved=(\d+)")
 
 
-def run(solver, puzzle, flags):
-    r = subprocess.run([solver] + flags, input=(puzzle + "\n").encode(),
+def run(solver, puzzle, flags, champ_flags=()):
+    r = subprocess.run([solver] + list(champ_flags) + flags, input=(puzzle + "\n").encode(),
                        capture_output=True)
     return int(G_RE.search(r.stderr).group(1)), int(S_RE.search(r.stderr).group(1))
 
@@ -35,7 +38,9 @@ def clue_dist(a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--solver", required=True)
+    ap.add_argument("--solver", default=os.path.join(HERE, "..", "target", "release", "yttem-sudoku"))
+    ap.add_argument("--solver-flags", default="--v29champ",
+                    help="flags del campeon contra el que se generan adversarios")
     ap.add_argument("--seed", type=int, default=20261234)
     ap.add_argument("--evals", type=int, default=200000)
     ap.add_argument("--target", type=int, default=140)
@@ -107,7 +112,7 @@ def main():
         sol = [int(c) for c in seed_row["solution"]]
         grid = [int(c) if c.isdigit() else 0 for c in seed_row["puzzle"]]
         cur = to_str(grid)
-        cur_g, _ = run(args.solver, cur, [])
+        cur_g, _ = run(args.solver, cur, [], args.solver_flags.split())
         best, best_g, best_grid = cur, cur_g, grid[:]
         steps = 2500
         for step in range(steps):
@@ -139,7 +144,7 @@ def main():
                 continue
             seen.add(cand)
             evals += 1
-            g, _ = run(args.solver, cand, [])
+            g, _ = run(args.solver, cand, [], args.solver_flags.split())
             if g < max(6, cur_g - 12) and g < 18:
                 continue
             stats["count_checks"] += 1

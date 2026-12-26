@@ -1,31 +1,41 @@
 #!/usr/bin/env python3
-"""Fase 31: adversarios frescos contra el campeon fase 30 (congelado).
+"""Fase 32: adversarios frescos contra el campeon fase 31.
 
 Recocido sobre pistas preservando la solucion (mutaciones solo anaden
 pistas de la solucion o retiran pistas), unicidad verificada con
---count (tope 2) del binario congelado proto-f31/champ30 en cada
-candidato plausible y de nuevo en lote al archivar (verificacion
-final en el script de splits). Objetivo = guesses del campeon fase 30
-via replica Python exacta (proto-f32/replica.py con coeficientes
-elegibles dw1/bw2/w5, verificada guess a guess contra el binario en
-f30-train/Top1465: totales 853/16034 identicos).
+--count (tope 2) del solver del repo (target/release/yttem-sudoku;
+--count/--print no dependen del campeon) en cada candidato plausible.
+Objetivo = guesses del campeon fase 31 via replica Python exacta
+(proto-f32/replica32.py, incluida en el repo, configuracion cfg31();
+verificada guess a guess contra el solver del repo con --v31champ:
+totales 1572/1551/957 en f32-train/f32-holdout/extreme, identicos).
 
 Modos:
-  pure:     objetivo = guesses; archiva >= min_guesses.
-  boundary: objetivo = guesses + 12 si la raiz cae justo fuera del
-            regimen elegible (ne2==3 y nu<=58, o ne2>=4 y
-            57<=nu<=62), donde manda el campeon clasico (score
-            degree*7+bivp*0.75+5w y orden por etiqueta); archiva
-            >=14 guesses en esa zona o >=20 en cualquier zona.
+  pure:     objetivo = guesses del campeon 31; archiva >= min_guesses.
+  mid:      objetivo = guesses + 10 si la raiz cae en el sub-regimen
+            medio del regimen elegible de la fase 31 (ne2>=3 y
+            51<=nu<=56); archiva >= min_guesses en cualquier zona o
+            >=13 en la zona mid.
+  sub:      objetivo = guesses + 10 si la raiz cae en el sub-regimen
+            bajo (ne2>=3 y nu<=50); archiva >= min_guesses en
+            cualquier zona o >=13 en la zona sub.
+  boundary: objetivo = guesses + 10 fuera del regimen elegible pero
+            cerca de el (ne2<=2 y nu<=58, o ne2>=3 y 57<=nu<=62);
+            archiva >= min_guesses o >=13 en esa zona.
+Los modos mid/sub/boundary buscan tableros donde el orden de valores
+y los coeficientes del campeon 31 (fail-first sub, orden inverso mid)
+puedan invertirse en contra.
 
-Semillas: solo splits de entrenamiento (f30-train + f29-train +
-f29new-train), nunca holdout. Archivo con diversidad: distancia de
-pistas >= 4 frente a archivados y frente a todo el corpus existente
-(extreme, dual, f29/f29new/f30 train+holdout, hard, top375 y salidas
-f31 previas), tope 4 por solucion origen.
+Semillas: solo splits de entrenamiento (f31/f30/f29/f29new train),
+nunca holdout; con --uniform, semillas uniformes de --seed-file.
+Archivo con diversidad: distancia de pistas >= 4 frente a archivados
+y frente a todo el corpus existente (extreme, dual, f29/f29new/f30/f31
+train+holdout, hard, top375 y salidas f32 previas), tope por solucion
+origen (--cap-solution).
 
-Uso: python3 extreme_f31.py --mode pure --seed 20261239 \
-       --out extreme_f31.jsonl
+Uso (desde un clon limpio, tras `cargo build --release`):
+  python3 corpus/extreme_f32.py --mode pure --seed 20261245 \
+       --out extreme_f32.jsonl
 """
 import argparse, json, math, os, random, re, subprocess, sys, time
 
@@ -36,13 +46,13 @@ from replica32 import Cfg, Solver, cfg31  # noqa: E402
 S_RE = re.compile(rb"solved=(\d+)")
 
 
-def cfg30():
+def cfg_champ31():
     return cfg31()
 
 
 def evaluate(puzzle):
-    """Guesses campeon 30 + stats de raiz (ne2, nu, elegible)."""
-    cfg = cfg30()
+    """Guesses campeon 31 + stats de raiz (ne2, nu, elegible)."""
+    cfg = cfg_champ31()
     sol, g = Solver(cfg).solve(puzzle)
     assert sol is not None
     rs = cfg.root_stats
@@ -50,7 +60,7 @@ def evaluate(puzzle):
 
 
 def boundary_zone(ne2, nu):
-    # fuera del elegible f31 (ne2>=3, nu<=56) pero cerca
+    # fuera del elegible del campeon 31 (ne2>=3, nu<=56) pero cerca
     return (ne2 <= 2 and nu <= 58) or (ne2 >= 3 and 57 <= nu <= 62)
 
 def zone_of(mode, ne2, nu):

@@ -1,0 +1,2170 @@
+{
+ "generated_by": "tools/build_experiments.py",
+ "note": "Registro formal de experimentos fases 19-32. Hipótesis/decisión curadas en el generador; métricas, hashes y semillas extraídos de bench/ y corpus/. Regenerar tras añadir resultados.",
+ "datasets": {
+  "corpus/splits/yttem-easy.txt": {
+   "puzzles": 1075,
+   "sha256": "8df61852d89b0bcc07c49c9277e8fb474fd7c17ceb8cc22695fa434edfc52515"
+  },
+  "corpus/splits/yttem-extreme-dual.txt": {
+   "puzzles": 39,
+   "sha256": "65d6b1b05c14720432ca7fbb21ccdf48cb63c1fa3d878bd9f82d10ef0270936c"
+  },
+  "corpus/splits/yttem-extreme-f29-holdout.txt": {
+   "puzzles": 66,
+   "sha256": "dca193869c59aaa0e908d556350f436d5d5fe7146fcfad0da6b997f1751eb1b0"
+  },
+  "corpus/splits/yttem-extreme-f29-train.txt": {
+   "puzzles": 68,
+   "sha256": "9287cb2f0308d53ba722cb3e616b6162d245d409c461aab7100c898e99fa6ca4"
+  },
+  "corpus/splits/yttem-extreme-f29new-holdout.txt": {
+   "puzzles": 26,
+   "sha256": "a11ff576edeea4ece1f83b328900c5b77d0b3650efeb92c3a9e67644dd4b1a86"
+  },
+  "corpus/splits/yttem-extreme-f29new-train.txt": {
+   "puzzles": 25,
+   "sha256": "7495780afc91f90b29f09cd555f2f6017482b9ac72a164786da99842c30bd637"
+  },
+  "corpus/splits/yttem-extreme-f30-holdout.txt": {
+   "puzzles": 89,
+   "sha256": "442fa97093fe024dc7f580de5a93a801ae404415cac7c3251af628ffefd6521e"
+  },
+  "corpus/splits/yttem-extreme-f30-train.txt": {
+   "puzzles": 88,
+   "sha256": "ac6db83ad40a669919a8f013bbb8f6e0d3e7d9925ef6e4f2c2203360695a5219"
+  },
+  "corpus/splits/yttem-extreme-f31-holdout.txt": {
+   "puzzles": 52,
+   "sha256": "0dfde6a8fdd43d4166682e897177da30c8b5c70b32646ee073fce789e3ecb77c"
+  },
+  "corpus/splits/yttem-extreme-f31-train.txt": {
+   "puzzles": 53,
+   "sha256": "eb08a5c897cfb213154188cf0e9ed04359277fdab9db27b1ffb43189946a1f05"
+  },
+  "corpus/splits/yttem-extreme-f32-holdout.txt": {
+   "puzzles": 78,
+   "sha256": "f894a347f35384070b91516e25db7a2bec545116e90899c2769fdb2a233ca715"
+  },
+  "corpus/splits/yttem-extreme-f32-train.txt": {
+   "puzzles": 78,
+   "sha256": "29c0ebbfcec28d8a2aa2a6c59a76915af116d42fe4e9daa3aff9f6eb0cc43ec6"
+  },
+  "corpus/splits/yttem-extreme.txt": {
+   "puzzles": 134,
+   "sha256": "87895fe1e1ed3a4e0b1cdbbd9d94765ff2172ecc67183981df9c0e32698db346"
+  },
+  "corpus/splits/yttem-hard.txt": {
+   "puzzles": 552,
+   "sha256": "c76915259a0bd9ff43bb995c23a2e5f1db79a92669ab5a6e99f513b40bca91ea"
+  },
+  "corpus/splits/yttem-medium.txt": {
+   "puzzles": 1465,
+   "sha256": "272ec3ae6efd7ec6f817a9d105e1e27df01c5e5e5949d787882f6ab0dc7da124"
+  },
+  "corpus/splits/yttem-top375.txt": {
+   "puzzles": 375,
+   "sha256": "f859be4dc09eb24633a68cc106d1096e4dce2eaa6e49f5f9910c362292add3e9"
+  }
+ },
+ "phases": [
+  {
+   "phase": 19,
+   "hypothesis": "Bajar guesses (orden de valores por frecuencia + MRV relajado ampliado) aumenta la velocidad.",
+   "command": "./target/release/yttem-sudoku --v19 4 -r 40 < data/data/puzzles6_forum_hardest_1106",
+   "champion_flag": null,
+   "decision": "rechazado como defecto: guesses Forum 106,8->94,9 pero velocidad -0,3/-2,2%; queda tras --v19",
+   "result_files": [
+    {
+     "file": "bench/fase19-forum.json",
+     "sha256": "a9cb47d78561dc08af48008a72fdfc5fd98088ed64c6743e41c791933f092751",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 15,
+      "solvers": {
+       "champ18": {
+        "median_rate": 12003.0,
+        "guesses_per": 106.8
+       },
+       "v19m0": {
+        "median_rate": 11947.0,
+        "guesses_per": 106.8
+       },
+       "cand": {
+        "median_rate": 11972.0,
+        "guesses_per": 94.9
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase19-top1465.json",
+     "sha256": "603b23563a674da63555cdd1428659ec1c0e6a1d8d235b195bf5d5bcf55b7c73",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 15,
+      "solvers": {
+       "champ18": {
+        "median_rate": 82623.0,
+        "guesses_per": 10.9
+       },
+       "v19m0": {
+        "median_rate": 82823.0,
+        "guesses_per": 10.9
+       },
+       "cand": {
+        "median_rate": 80774.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "phase": 20,
+   "hypothesis": "Gatear la vía guesses y abaratar el nodo (cola-recursión, biv 0,75, bump 1,010) gana en Forum sin perder en Top1465.",
+   "command": "./target/release/yttem-sudoku --v20 16384 --v20biv 75 --v20bump 1010 -r 40 < data/data/puzzles6_forum_hardest_1106",
+   "champion_flag": "--v20champ",
+   "decision": "aceptado: nuevo campeón (Forum +1,28/+1,29% en dos sesiones limpias, Top neutro)",
+   "result_files": [
+    {
+     "file": "bench/fase20-3solvers-extreme-dual.json",
+     "sha256": "6bf9b8c6217b38c31a34542c36f52cdc5fb3dbec593f566fea2a8605eabddad6",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-dual.txt",
+      "puzzles": 39,
+      "rounds": 11,
+      "solvers": {
+       "yttem": {
+        "median_rate": 72035.0,
+        "guesses_per": 38.8
+       },
+       "tdoku": {
+        "median_rate": 55766.4,
+        "guesses_per": 13.64
+       },
+       "rust": {
+        "median_rate": 126570.0,
+        "guesses_per": null
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase20-3solvers-extreme.json",
+     "sha256": "354aa83c58b44e67cee8f6f72ff3841802e1aafd86768e041206dfc4649c5fbc",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme.txt",
+      "puzzles": 134,
+      "rounds": 11,
+      "solvers": {
+       "yttem": {
+        "median_rate": 51436.0,
+        "guesses_per": 40.4
+       },
+       "tdoku": {
+        "median_rate": 108993.2,
+        "guesses_per": 5.55
+       },
+       "rust": {
+        "median_rate": 162204.4,
+        "guesses_per": null
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase20-3solvers-forum.json",
+     "sha256": "1f745a0abfb64cb0fad5086462393e3acc999c41e7b2984b3026a3e9739b0227",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 11,
+      "solvers": {
+       "yttem": {
+        "median_rate": 12087.0,
+        "guesses_per": 105.4
+       },
+       "tdoku": {
+        "median_rate": 5835.7,
+        "guesses_per": 110.3
+       },
+       "rust": {
+        "median_rate": 4407.2,
+        "guesses_per": null
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase20-3solvers-top1465.json",
+     "sha256": "2c2a6ab2d14c9bd0093d7d3e9ef81b7071e9e46ab0a4525e7818a2f47b9447c8",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 11,
+      "solvers": {
+       "yttem": {
+        "median_rate": 83350.0,
+        "guesses_per": 10.9
+       },
+       "tdoku": {
+        "median_rate": 51667.9,
+        "guesses_per": 8.95
+       },
+       "rust": {
+        "median_rate": 45756.5,
+        "guesses_per": null
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase20-clean-forum.json",
+     "sha256": "de0d0c657c3b7495d05a640dd1d4ad4778cce584148543e3689d2806417a23bf",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 15,
+      "solvers": {
+       "champ": {
+        "median_rate": 11891.0,
+        "guesses_per": 106.8
+       },
+       "cand": {
+        "median_rate": 12044.0,
+        "guesses_per": 105.4
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase20-clean-top1465.json",
+     "sha256": "507f3ba10b8caa2a10898312636d321af7d60e5aff32d8f04215782f9522c01c",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 15,
+      "solvers": {
+       "champ": {
+        "median_rate": 83819.0,
+        "guesses_per": 10.9
+       },
+       "cand": {
+        "median_rate": 83611.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase20-clean2-forum.json",
+     "sha256": "fc4539195418acea9466bec8585686a362349f815c8556b35a519e8f0061ef9d",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 15,
+      "solvers": {
+       "cand": {
+        "median_rate": 11932.0,
+        "guesses_per": 105.4
+       },
+       "champ": {
+        "median_rate": 11781.0,
+        "guesses_per": 106.8
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase20-clean2-top1465.json",
+     "sha256": "b86a95957b86f943c4d2df8aa7f12fa8efec172c955bf4eaec5e2932247647ad",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 15,
+      "solvers": {
+       "cand": {
+        "median_rate": 83261.0,
+        "guesses_per": 10.9
+       },
+       "champ": {
+        "median_rate": 82712.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase20-forum.json",
+     "sha256": "cd1547d0b50efc2013296c2264efa1b2f91b1dd7ff3a49d1fbc9caaac8bfccd6",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 15,
+      "solvers": {
+       "champ": {
+        "median_rate": 8362.0,
+        "guesses_per": 106.8
+       },
+       "cand": {
+        "median_rate": 8196.0,
+        "guesses_per": 105.4
+       },
+       "e3vord": {
+        "median_rate": 8503.0,
+        "guesses_per": 95.5
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase20-top1465.json",
+     "sha256": "f30b7f8e4aef353ba451003a1ad5dc9a8ca0211c41665eda071d2e6d8041571b",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 15,
+      "solvers": {
+       "champ": {
+        "median_rate": 57445.0,
+        "guesses_per": 10.9
+       },
+       "cand": {
+        "median_rate": 57905.0,
+        "guesses_per": 10.9
+       },
+       "e3vord": {
+        "median_rate": 55208.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "phase": 21,
+   "hypothesis": "Throughput por lotes: SIMD entre puzzles, interleaving escalar e init SWAR acercan a 100x separando métricas.",
+   "command": "./target/release/yttem-sudoku -r 40 < data/data/puzzles3_magictour_top1465",
+   "champion_flag": "--v22champ (incluye 21-22)",
+   "decision": "aceptado parcial: init SWAR + parse stride integrados (Kaggle +28,6%); SIMD entre puzzles e interleaving rechazados en duros",
+   "result_files": [
+    {
+     "file": "bench/fase21-17clue.json",
+     "sha256": "08eae9f89930fee633217978ef6ee6ed7584ad99e98cf86a19b3c05618b543cd",
+     "metrics": {
+      "dataset": "/tmp/clue17-20k.txt",
+      "puzzles": 19996,
+      "rounds": 11,
+      "solvers": {
+       "swar": {
+        "median_rate": 138706.0,
+        "guesses_per": 0.7
+       },
+       "old": {
+        "median_rate": 139288.0,
+        "guesses_per": 0.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase21-forum.json",
+     "sha256": "465ee8702890fdbb5cc692e7a47f8248298f05cbabd311cafce44108f31743ee",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 11,
+      "solvers": {
+       "swar": {
+        "median_rate": 11794.0,
+        "guesses_per": 105.4
+       },
+       "old": {
+        "median_rate": 11714.0,
+        "guesses_per": 105.4
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase21-kaggle.json",
+     "sha256": "f2d1530ffc822e61dd0b1c0b3b04807351d1a79dcd44afd7720d523de8c9a8fb",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 19998,
+      "rounds": 11,
+      "solvers": {
+       "swar": {
+        "median_rate": 809598.0,
+        "guesses_per": 0.0
+       },
+       "old": {
+        "median_rate": 629659.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase21-top1465.json",
+     "sha256": "c4f58c3f4822481ad480b33248e949e0db273d54931c90635c2af9be366de063",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 11,
+      "solvers": {
+       "swar": {
+        "median_rate": 82316.0,
+        "guesses_per": 10.9
+       },
+       "old": {
+        "median_rate": 81162.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "phase": 22,
+   "hypothesis": "El escaneo hidden itera dígitos muertos; iterar solo dígitos con cajas dirty abarata el nodo.",
+   "command": "./target/release/yttem-sudoku -r 40 < data/data/puzzles3_magictour_top1465",
+   "champion_flag": "--v22champ",
+   "decision": "aceptado: nuevo campeón (+19% Top, +14% Forum en A/B bajo carga; guesses idénticos)",
+   "result_files": [
+    {
+     "file": "bench/fase22-forum.json",
+     "sha256": "5d6cd261d9d304ef5bc76ced04e206e33b00db094d6b5c0cb088eaa186501bf1",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 11,
+      "solvers": {
+       "v22": {
+        "median_rate": 10100.0,
+        "guesses_per": 105.4
+       },
+       "v21": {
+        "median_rate": 8853.0,
+        "guesses_per": 105.4
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase22-top1465.json",
+     "sha256": "89bc86396e0cb706d82b071318ecb1c8fe79067e1c1c887230e11303c0896d25",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 11,
+      "solvers": {
+       "v22": {
+        "median_rate": 96336.0,
+        "guesses_per": 10.9
+       },
+       "v21": {
+        "median_rate": 80868.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "phase": 23,
+   "hypothesis": "Mismo patrón en naked singles (sin bucle de dígitos muertos) y selección con reúso de agregados.",
+   "command": "./target/release/yttem-sudoku -r 40 < data/data/puzzles3_magictour_top1465",
+   "champion_flag": null,
+   "decision": "aceptado: campeón ~99-101k/s Top, ~13,7k/s Forum en sesión limpia",
+   "result_files": []
+  },
+  {
+   "phase": 24,
+   "hypothesis": "El prototipo SIMD entre puzzles integrado como --batch gana throughput en fáciles y ráfaga.",
+   "command": "./target/release/yttem-sudoku --batch -j 4 < corpus/splits/yttem-easy.txt",
+   "champion_flag": null,
+   "decision": "aceptado opt-in: --batch (Kaggle 2,50M/s -j 4 ráfaga); defecto sigue escalar",
+   "result_files": []
+  },
+  {
+   "phase": 25,
+   "hypothesis": "Fáciles lite64, gate de guesses en régimen adversarial y --spec especulativo mejoran cada métrica por separado.",
+   "command": "./target/release/yttem-sudoku -r 40 < data/data/puzzles6_forum_hardest_1106",
+   "champion_flag": null,
+   "decision": "aceptado: nuevo campeón (guesses Forum 105,4->99,1); --spec opt-in",
+   "result_files": []
+  },
+  {
+   "phase": 26,
+   "hypothesis": "Queda alguna palanca algorítmica >2% repetible en esta arquitectura.",
+   "command": "python3 bench/bench.py --rounds 15 --solver 'yttem=./target/release/yttem-sudoku -r {repeat} {print}' --print-flag 'yttem=--print' --repeat 40 --dataset data/data/puzzles3_magictour_top1465",
+   "champion_flag": null,
+   "decision": "rechazado: techo demostrado; medición final de la noche sin cambios de defecto",
+   "result_files": [
+    {
+     "file": "bench/fase26-final-17clue.json",
+     "sha256": "b0713350417066ec1dd554ce83fa9fb93c8834fd5a1fb5456e273f6fb091b6a1",
+     "metrics": {
+      "dataset": "/tmp/clue17.txt",
+      "puzzles": 19996,
+      "rounds": 11,
+      "solvers": {
+       "yttem": {
+        "median_rate": 201274.0,
+        "guesses_per": 0.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase26-final-forum.json",
+     "sha256": "81b6ddc709de76338cb7777dfa13f8f02947b78be24328a5bda3ab029ccd1e30",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 15,
+      "solvers": {
+       "yttem": {
+        "median_rate": 14852.0,
+        "guesses_per": 99.1
+       },
+       "tdoku": {
+        "median_rate": 5798.0,
+        "guesses_per": 110.55
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase26-final-kaggle.json",
+     "sha256": "18c1066ffe8c637101b61da75ff7f6dc349f18a157344cf319a52d9eaf6dcc64",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 19998,
+      "rounds": 11,
+      "solvers": {
+       "yttem": {
+        "median_rate": 1276710.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase26-final-top1465.json",
+     "sha256": "2c1d0d6f290c00f465d8f6b7d5276be1a06ddb7dd1b2d0038423f896db342121",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 15,
+      "solvers": {
+       "yttem": {
+        "median_rate": 102688.0,
+        "guesses_per": 10.9
+       },
+       "tdoku": {
+        "median_rate": 52163.3,
+        "guesses_per": 8.94
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "phase": 27,
+   "hypothesis": "LTO thin + codegen-units=16 gana a LTO fat en el binario integrado.",
+   "command": "cargo build --release  # perfil en Cargo.toml",
+   "champion_flag": null,
+   "decision": "aceptado: perfil de compilación actual (Top +2,3-3,3%, Forum +2,7-3,0%)",
+   "result_files": [
+    {
+     "file": "bench/fase27-thin-forum.json",
+     "sha256": "282cf93e3946413732d63b9b8150924cd3d6e93d2299aa8da7ed352a022ef2f8",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 11,
+      "solvers": {
+       "thin": {
+        "median_rate": 15162.0,
+        "guesses_per": 99.1
+       },
+       "fat": {
+        "median_rate": 14786.0,
+        "guesses_per": 99.1
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase27-thin-kaggle.json",
+     "sha256": "710e50ce435fef011cec0bfd3a7ff7a79558934e2c4e9e6e5f95d6cd0096caf2",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 19998,
+      "rounds": 11,
+      "solvers": {
+       "thin": {
+        "median_rate": 1269606.0,
+        "guesses_per": 0.0
+       },
+       "fat": {
+        "median_rate": 1271350.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase27-thin-top.json",
+     "sha256": "52b45c3791c811996524012142dd24e7295821da8103ad5ddce8c4fd59b3d773",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 11,
+      "solvers": {
+       "thin": {
+        "median_rate": 102135.0,
+        "guesses_per": 10.9
+       },
+       "fat": {
+        "median_rate": 100722.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "phase": 28,
+   "hypothesis": "El código de la noche (batch/spec/easy/gate) es correcto y publicable tras auditoría.",
+   "command": "cargo test --release && python3 tools/certify.py",
+   "champion_flag": "--v28champ",
+   "decision": "aceptado: campeón fase 28 (103.972/s Top, 15.176/s Forum, 2,00x/2,61x tdoku misma sesión)",
+   "result_files": [
+    {
+     "file": "bench/fase28-final-17clue.json",
+     "sha256": "846ffc389583739cf1a272cf233db7ab09fe57ed26be7da9522ffaf22d4a8443",
+     "metrics": {
+      "dataset": "/tmp/clue17.txt",
+      "puzzles": 19996,
+      "rounds": 11,
+      "solvers": {
+       "yttem": {
+        "median_rate": 213947.0,
+        "guesses_per": 0.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase28-final-forum.json",
+     "sha256": "1998de3da55ffaebc51f67647443bc8e77adeaf607b1593bd504d756f0335e7f",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 15,
+      "solvers": {
+       "yttem": {
+        "median_rate": 15176.0,
+        "guesses_per": 99.1
+       },
+       "tdoku": {
+        "median_rate": 5805.5,
+        "guesses_per": 110.16
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase28-final-kaggle.json",
+     "sha256": "12125289b31994fa1dc6760a07b0b838d396000f161acfcdca8130355d95f272",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 19998,
+      "rounds": 11,
+      "solvers": {
+       "yttem": {
+        "median_rate": 1250047.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase28-final-top1465.json",
+     "sha256": "80708e400fa970ec7d9ead957ba7a0e508bf275c1a25cdb1d5e6559b2b5c214e",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 15,
+      "solvers": {
+       "yttem": {
+        "median_rate": 103972.0,
+        "guesses_per": 10.9
+       },
+       "tdoku": {
+        "median_rate": 51981.2,
+        "guesses_per": 8.94
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "phase": 29,
+   "hypothesis": "Loop adversarial: los tableros extreme propios explotan el orden de valores por etiqueta de dígito; fail-first en régimen adversarial lo cierra.",
+   "command": "python3 corpus/extreme_f29.py --seed 20261230",
+   "champion_flag": "--v29champ",
+   "decision": "aceptado: nuevo campeón (extreme entrenamiento 1,92x, reserva 1,81x, neutros en ruido)",
+   "result_files": [
+    {
+     "file": "bench/fase29-17clue.json",
+     "sha256": "33c05d8180356146fddc53dc8bbe2f338a2fa3753d3640ee59d0c0c7ba3cc292",
+     "metrics": {
+      "dataset": "/tmp/17clue20k.txt",
+      "puzzles": 20000,
+      "rounds": 11,
+      "solvers": {
+       "champ28": {
+        "median_rate": 213432.0,
+        "guesses_per": 0.7
+       },
+       "fase29": {
+        "median_rate": 212220.0,
+        "guesses_per": 0.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase29-extreme-dual.json",
+     "sha256": "684a605d659f2ecdbe670b37da31aa7b01c6a4034bc0dd5b02f52310428f15ef",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-dual.txt",
+      "puzzles": 39,
+      "rounds": 11,
+      "solvers": {
+       "champ28": {
+        "median_rate": 64709.0,
+        "guesses_per": 38.8
+       },
+       "fase29": {
+        "median_rate": 86734.0,
+        "guesses_per": 26.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase29-extreme-holdout.json",
+     "sha256": "9de6d97545fa252a3ae600838faa77d860956a2227b890c4e02790bbcd5ad9da",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f29-holdout.txt",
+      "puzzles": 66,
+      "rounds": 11,
+      "solvers": {
+       "champ28": {
+        "median_rate": 58097.0,
+        "guesses_per": 40.3
+       },
+       "fase29": {
+        "median_rate": 104916.0,
+        "guesses_per": 21.5
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase29-extreme-newholdout.json",
+     "sha256": "e8b209987b0af7034473965b02a11907c9933f226172e349a3651007ccc88bd2",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f29new-holdout.txt",
+      "puzzles": 26,
+      "rounds": 11,
+      "solvers": {
+       "champ28": {
+        "median_rate": 61945.0,
+        "guesses_per": 43.7
+       },
+       "fase29": {
+        "median_rate": 124226.0,
+        "guesses_per": 19.5
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase29-extreme-newtrain.json",
+     "sha256": "37841c6917030553937ce0a0601099e1e67385e055042c585d747ba283032f76",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f29new-train.txt",
+      "puzzles": 25,
+      "rounds": 11,
+      "solvers": {
+       "champ28": {
+        "median_rate": 72294.0,
+        "guesses_per": 37.1
+       },
+       "fase29": {
+        "median_rate": 109295.0,
+        "guesses_per": 22.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase29-extreme-tdoku.json",
+     "sha256": "e94d99e2754ecbe9cb80b2af372b6450d4b7ffdbc0e62e65ccf38434e9a7ce02",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme.txt",
+      "puzzles": 134,
+      "rounds": 7,
+      "solvers": {
+       "champ28": {
+        "median_rate": 54117.0,
+        "guesses_per": 40.4
+       },
+       "fase29": {
+        "median_rate": 93637.0,
+        "guesses_per": 21.3
+       },
+       "tdoku": {
+        "median_rate": 107275.6,
+        "guesses_per": 5.54
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase29-extreme-train.json",
+     "sha256": "086acc6143c7848b9a5fad05d235fdea969174684796423614853ccf0d9ac0af",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f29-train.txt",
+      "puzzles": 68,
+      "rounds": 11,
+      "solvers": {
+       "champ28": {
+        "median_rate": 56847.0,
+        "guesses_per": 40.4
+       },
+       "fase29": {
+        "median_rate": 109168.0,
+        "guesses_per": 21.1
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase29-extreme.json",
+     "sha256": "e9dacd5f22d7a2cfc9622acc61ecb1c869c2c3a5a80abbe3f054632df531c6c0",
+     "metrics": {
+      "keys": [
+       "datasets",
+       "date",
+       "fase",
+       "method",
+       "reference_prior"
+      ]
+     }
+    },
+    {
+     "file": "bench/fase29-forum.json",
+     "sha256": "45e3e1c1647c98ded4dcfd5bac73661417d39331501b3083f013a9d43129b5fe",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 11,
+      "solvers": {
+       "champ28": {
+        "median_rate": 15269.0,
+        "guesses_per": 99.1
+       },
+       "fase29": {
+        "median_rate": 15149.0,
+        "guesses_per": 99.1
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase29-kaggle.json",
+     "sha256": "c94534c3a041adb116a0ddc31f56fe834327a0801d77be202351dea209eeab53",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 20000,
+      "rounds": 11,
+      "solvers": {
+       "champ28": {
+        "median_rate": 1210543.0,
+        "guesses_per": 0.0
+       },
+       "fase29": {
+        "median_rate": 1240353.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase29-top1465.json",
+     "sha256": "11cb82eced9f3c7f208d1f316a19688021a96986120a16acad76cef12afe1911",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 11,
+      "solvers": {
+       "champ28": {
+        "median_rate": 104719.0,
+        "guesses_per": 10.9
+       },
+       "fase29": {
+        "median_rate": 103141.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    }
+   ],
+   "generation": {
+    "script": "corpus/extreme_f29.py",
+    "seeds": [
+     20261230,
+     20261231,
+     20261232
+    ],
+    "evals": [
+     90000,
+     60000,
+     90000
+    ],
+    "fresh_archived": 51,
+    "min_guesses": 30,
+    "uniqueness": "--count tope 2",
+    "seed_source": "piloto (20261230, 2 archivados) y split train (20261231/32, 49 archivados)"
+   },
+   "improvement": "orden de valores por candidatos ascendentes en ramas bivaluadas si raiz ne2>=4 y nu<=56 (gate29/cand29); --v28champ reproduce fase 28",
+   "summary_file": "corpus/extreme_f29_summary.json"
+  },
+  {
+   "phase": 30,
+   "hypothesis": "Adversarios frescos contra la 29 explotan el peso del grado en el score de selección.",
+   "command": "python3 corpus/extreme_f30.py --seed 20261234",
+   "champion_flag": "--v30champ",
+   "decision": "aceptado: nuevo campeón (entrenamiento 3,25x, reserva 2,92x, guesses 38,7->9,7)",
+   "result_files": [
+    {
+     "file": "bench/fase30-17clue-b.json",
+     "sha256": "d8563a6469622d9f0bbd3e28701603fcee73a638b2c70df134d14136f0b932c8",
+     "metrics": {
+      "dataset": "/tmp/17clue20k.txt",
+      "puzzles": 20000,
+      "rounds": 15,
+      "solvers": {
+       "champ29": {
+        "median_rate": 210036.0,
+        "guesses_per": 0.7
+       },
+       "fase30": {
+        "median_rate": 208077.0,
+        "guesses_per": 0.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-17clue.json",
+     "sha256": "7698e29948cabea7e8dd10baf7b3c26a4d9564bff813afac350ca2405373f975",
+     "metrics": {
+      "dataset": "/tmp/17clue20k.txt",
+      "puzzles": 20000,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 208034.0,
+        "guesses_per": 0.7
+       },
+       "fase30": {
+        "median_rate": 207247.0,
+        "guesses_per": 0.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-extreme-dual.json",
+     "sha256": "5a140485c3f81df62afe4981b0da32e1d68f51bb4db92b93875a778e00e9ff83",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-dual.txt",
+      "puzzles": 39,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 86521.0,
+        "guesses_per": 26.7
+       },
+       "fase30": {
+        "median_rate": 165471.0,
+        "guesses_per": 12.2
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-extreme-f29-holdout.json",
+     "sha256": "8904972e88d9b259f792e4dc60c379642f78c44501cc4d22947f5c0ad35b48f2",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f29-holdout.txt",
+      "puzzles": 66,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 105431.0,
+        "guesses_per": 21.5
+       },
+       "fase30": {
+        "median_rate": 200113.0,
+        "guesses_per": 8.9
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-extreme-f29-train.json",
+     "sha256": "2083a9b7f6016eb42c352a509d86158d5cebf71d45c5d549cf513734ea999253",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f29-train.txt",
+      "puzzles": 68,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 109904.0,
+        "guesses_per": 21.1
+       },
+       "fase30": {
+        "median_rate": 213721.0,
+        "guesses_per": 8.6
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-extreme-f29new-holdout.json",
+     "sha256": "8a57038ff93b82f01659ff8b303d2f4ffecedddb8245f14ab94302f82d8ae8b6",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f29new-holdout.txt",
+      "puzzles": 26,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 122411.0,
+        "guesses_per": 19.5
+       },
+       "fase30": {
+        "median_rate": 202055.0,
+        "guesses_per": 8.8
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-extreme-f29new-train.json",
+     "sha256": "95c45b7338db633e8eb821a8964a5cc0f75f0b5c30d2f429ea0fda9b376225be",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f29new-train.txt",
+      "puzzles": 25,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 108941.0,
+        "guesses_per": 22.7
+       },
+       "fase30": {
+        "median_rate": 193366.0,
+        "guesses_per": 9.3
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-extreme-f30-holdout.json",
+     "sha256": "0b72d0ab2b2c2ce6f58662ca8cdb5d9dbac64d2704d5ccdd54b1c28d4e99d093",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f30-holdout.txt",
+      "puzzles": 89,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 54529.0,
+        "guesses_per": 38.6
+       },
+       "fase30": {
+        "median_rate": 159019.0,
+        "guesses_per": 10.6
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-extreme-f30-train-rust.json",
+     "sha256": "850094425a6cc4853d292bc8e7295ec215dccb19fe282a70ea86c38607b1dbf3",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f30-train.txt",
+      "puzzles": 88,
+      "rounds": 7,
+      "solvers": {
+       "fase30": {
+        "median_rate": 168603.0,
+        "guesses_per": 9.7
+       },
+       "rustsudoku": {
+        "median_rate": 118605.8,
+        "guesses_per": null
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-extreme-f30-train-tdoku.json",
+     "sha256": "c901e297437109382ac8329e266b9474d12c3e217b4c1171523e82667d1fd513",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f30-train.txt",
+      "puzzles": 88,
+      "rounds": 7,
+      "solvers": {
+       "champ29": {
+        "median_rate": 52611.0,
+        "guesses_per": 38.7
+       },
+       "fase30": {
+        "median_rate": 177095.0,
+        "guesses_per": 9.7
+       },
+       "tdoku": {
+        "median_rate": 143051.1,
+        "guesses_per": 3.26
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-extreme-f30-train.json",
+     "sha256": "ee644c770b1cae5ebd3ceebc6808e8a5f60be1a5af1a31f44cea7510ad0bd579",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f30-train.txt",
+      "puzzles": 88,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 53318.0,
+        "guesses_per": 38.7
+       },
+       "fase30": {
+        "median_rate": 173559.0,
+        "guesses_per": 9.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-extreme-tdoku.json",
+     "sha256": "9b41a42aeb04bafb3d74c370fb8006a73c18e6d93b0110bb876c20bd4880cd62",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme.txt",
+      "puzzles": 134,
+      "rounds": 7,
+      "solvers": {
+       "champ29": {
+        "median_rate": 92834.0,
+        "guesses_per": 21.3
+       },
+       "fase30": {
+        "median_rate": 201386.0,
+        "guesses_per": 8.7
+       },
+       "tdoku": {
+        "median_rate": 108436.0,
+        "guesses_per": 5.55
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-forum-b.json",
+     "sha256": "a05245c38f609ee98c5b64278bd9a3159bfd4b86ae213e47a5b652c77c71b983",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 15,
+      "solvers": {
+       "champ29": {
+        "median_rate": 14977.0,
+        "guesses_per": 99.1
+       },
+       "fase30": {
+        "median_rate": 14798.0,
+        "guesses_per": 99.1
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-forum-c.json",
+     "sha256": "21fc0dd8ae7cea773d3b4f5aac6ac4ed51008ae8a1086be6645fbb6f59904988",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 15,
+      "solvers": {
+       "champ29": {
+        "median_rate": 14950.0,
+        "guesses_per": 99.1
+       },
+       "fase30": {
+        "median_rate": 14969.0,
+        "guesses_per": 99.1
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-forum.json",
+     "sha256": "04c30242ce12e50c2a5fb304b8638696a5add812184a462644327d99dfe610fc",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 15032.0,
+        "guesses_per": 99.1
+       },
+       "fase30": {
+        "median_rate": 15142.0,
+        "guesses_per": 99.1
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-kaggle-b.json",
+     "sha256": "9207258930b4df51abb9006ef8f61fbc9b609ae865638dd2e71e07dc018a5f7c",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 20000,
+      "rounds": 15,
+      "solvers": {
+       "champ29": {
+        "median_rate": 1262610.0,
+        "guesses_per": 0.0
+       },
+       "fase30": {
+        "median_rate": 1258702.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-kaggle.json",
+     "sha256": "f2f828cb4ca2dc15380c78030f723622c4310f6f1759c7cd6cceba623fa131bf",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 20000,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 1260662.0,
+        "guesses_per": 0.0
+       },
+       "fase30": {
+        "median_rate": 1243060.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-top-layout.json",
+     "sha256": "6fe5d172fe00640884cd9c59a747c87d6cba1721facaf0b8bd049cd0d28da79c",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 11,
+      "solvers": {
+       "frozen29": {
+        "median_rate": 101997.0,
+        "guesses_per": 10.9
+       },
+       "v29champ": {
+        "median_rate": 101547.0,
+        "guesses_per": 10.9
+       },
+       "fase30": {
+        "median_rate": 101506.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-top1465-b.json",
+     "sha256": "146efa50923f7cd717776d0eab9305077ad2e7767dcaa885fe46b6625abd0488",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 15,
+      "solvers": {
+       "champ29": {
+        "median_rate": 101319.0,
+        "guesses_per": 10.9
+       },
+       "fase30": {
+        "median_rate": 100481.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-top1465-c.json",
+     "sha256": "b87a62b5c2b64f6a6be8ac2f6f2de11f2b7c533f3ecdb799d6a4e74ee0653285",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 15,
+      "solvers": {
+       "champ29": {
+        "median_rate": 101887.0,
+        "guesses_per": 10.9
+       },
+       "fase30": {
+        "median_rate": 101316.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase30-top1465.json",
+     "sha256": "4f8eff5df7c662a52a33d3a195b56c66f24e384512b00be87c0f5c6861578073",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 11,
+      "solvers": {
+       "champ29": {
+        "median_rate": 101456.0,
+        "guesses_per": 10.9
+       },
+       "fase30": {
+        "median_rate": 101045.0,
+        "guesses_per": 10.9
+       }
+      }
+     }
+    }
+   ],
+   "generation": {
+    "script": "corpus/extreme_f30.py",
+    "seeds": [
+     20261234,
+     20261237
+    ],
+    "evals": [
+     200000,
+     200000
+    ],
+    "archived": 177,
+    "min_guesses": 25,
+    "seed_source": "splits entrenamiento fase29 (f29-train + f29new-train), nunca holdout",
+    "uniqueness": "--count tope 2 verificado en lote (solved=n) y soluciones --print = registradas",
+    "min_clue_distance_internal": 4,
+    "min_clue_distance_vs_existing": 4,
+    "max_unique_guesses_seen": 86
+   },
+   "improvement": "seleccion reponderada en regimen elegible fase29 (raiz ne2>=4 y nu<=56): score degree*1 + bivp*2 + 5*w en vez de degree*7 + bivp*0.75 + 5*w; --v29champ reproduce fase29 exacta, --v28champ la 28; --v30dw/bw/w (x100) ajustan",
+   "summary_file": "corpus/extreme_f30_summary.json"
+  },
+  {
+   "phase": 31,
+   "hypothesis": "Adversarios frescos contra la 30 invierten el fail-first de la 29; un sub-régimen con orden inverso lo cierra.",
+   "command": "python3 corpus/extreme_f31.py --mode pure --seed 20261239",
+   "champion_flag": "--v31champ",
+   "decision": "aceptado: nuevo campeón (entrenamiento 1,75x, reserva 2,02x, neutros en ruido, dual -5% declarado)",
+   "result_files": [
+    {
+     "file": "bench/fase31-17clue.json",
+     "sha256": "5ba0ca8dd3c8fb506bbb917db07cf3d94061489965afb0e8361071380a58f6ad",
+     "metrics": {
+      "dataset": "/tmp/17clue20k.txt",
+      "puzzles": 20000,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 209503.0,
+        "guesses_per": 0.7
+       },
+       "fase31": {
+        "median_rate": 206869.0,
+        "guesses_per": 0.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-extreme-dual.json",
+     "sha256": "0c4ad7876937d8a0ab10b785732eea5ff23451b7d9573cfe9952808dc5de7e57",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-dual.txt",
+      "puzzles": 39,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 166354.0,
+        "guesses_per": 12.2
+       },
+       "fase31": {
+        "median_rate": 158740.0,
+        "guesses_per": 12.2
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-extreme-f29-holdout.json",
+     "sha256": "6d26f892985fc8fe3dd9e0d1911428d3be8e8ec341ac5702d02dd0de3c6aeca8",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f29-holdout.txt",
+      "puzzles": 66,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 198379.0,
+        "guesses_per": 8.9
+       },
+       "fase31": {
+        "median_rate": 213705.0,
+        "guesses_per": 7.3
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-extreme-f29-train.json",
+     "sha256": "cd9447bbf7ec73c2398b397ef372b2be576860927d6f235d17b3820f9d0ec3e1",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f29-train.txt",
+      "puzzles": 68,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 214928.0,
+        "guesses_per": 8.6
+       },
+       "fase31": {
+        "median_rate": 222193.0,
+        "guesses_per": 7.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-extreme-f30-holdout.json",
+     "sha256": "4c91abd95dcfa0652d831a648d292a3be28d9526e776668d895932a754cb7e5a",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f30-holdout.txt",
+      "puzzles": 89,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 158920.0,
+        "guesses_per": 10.6
+       },
+       "fase31": {
+        "median_rate": 204933.0,
+        "guesses_per": 7.2
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-extreme-f30-train.json",
+     "sha256": "061c0cb9b90b24dadb2923376598a6a5d7c268e8dff31d87b0dd0518efce058a",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f30-train.txt",
+      "puzzles": 88,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 178931.0,
+        "guesses_per": 9.7
+       },
+       "fase31": {
+        "median_rate": 210940.0,
+        "guesses_per": 6.6
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-extreme-f31-holdout.json",
+     "sha256": "dc2edacf2ac3b5b831deaeb1437b120c7a3f0dfeabe406724a17e6295eedf70c",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f31-holdout.txt",
+      "puzzles": 52,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 75340.0,
+        "guesses_per": 24.0
+       },
+       "fase31": {
+        "median_rate": 152519.0,
+        "guesses_per": 11.5
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-extreme-f31-train-tdoku.json",
+     "sha256": "438b4d48d4a5ef5ea43fc53f65edcbaf8706a858d4c4f247e5ab26ef095a0dee",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f31-train.txt",
+      "puzzles": 53,
+      "rounds": 5,
+      "solvers": {
+       "fase31": {
+        "median_rate": 148843.0,
+        "guesses_per": 11.6
+       },
+       "tdoku": {
+        "median_rate": 99751.5,
+        "guesses_per": 4.85
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-extreme-f31-train.json",
+     "sha256": "2fdd4693c0cf6da30c76f54529b85ca252103b8c40ea6c9bd07eb44ddad2ad48",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f31-train.txt",
+      "puzzles": 53,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 83800.0,
+        "guesses_per": 23.6
+       },
+       "fase31": {
+        "median_rate": 146968.0,
+        "guesses_per": 11.6
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-forum.json",
+     "sha256": "f164c51f5ab6f0a805dc40ab70b81658fd78460928e9aaa643d7a104277fd598",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 14982.0,
+        "guesses_per": 99.1
+       },
+       "fase31": {
+        "median_rate": 14763.0,
+        "guesses_per": 99.1
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-kaggle.json",
+     "sha256": "b7dd79db66f3df0f3171707af87a96ec316f901eb6d39d9ef433f974f6e198e0",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 20000,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 1273101.0,
+        "guesses_per": 0.0
+       },
+       "fase31": {
+        "median_rate": 1268838.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase31-top1465.json",
+     "sha256": "82dad3dc8f82cf26506eb7ebabf5a50f366675ed43b67ecccc8bccd31eeba230",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 11,
+      "solvers": {
+       "champ30": {
+        "median_rate": 101679.0,
+        "guesses_per": 10.9
+       },
+       "fase31": {
+        "median_rate": 102049.0,
+        "guesses_per": 10.8
+       }
+      }
+     }
+    }
+   ],
+   "generation": {
+    "script": "corpus/extreme_f31.py",
+    "runs": [
+     {
+      "mode": "pure",
+      "seed": 20261239,
+      "evals": 200000,
+      "seeds_from": "splits entrenamiento f30+f29+f29new",
+      "min_guesses": 20,
+      "out": "extreme_f31.jsonl"
+     },
+     {
+      "mode": "boundary",
+      "seed": 20261240,
+      "evals": 200000,
+      "seeds_from": "splits entrenamiento f30+f29+f29new",
+      "min_guesses": 20,
+      "out": "extreme_f31b.jsonl"
+     },
+     {
+      "mode": "pure",
+      "seed": 20261242,
+      "evals": 200000,
+      "seeds_from": "splits/yttem-hard.txt (piloto)",
+      "min_guesses": 18,
+      "out": "extreme_f31c.jsonl"
+     },
+     {
+      "mode": "boundary",
+      "seed": 20261243,
+      "evals": 200000,
+      "seeds_from": "splits/yttem-hard.txt (piloto)",
+      "min_guesses": 18,
+      "out": "extreme_f31d.jsonl"
+     }
+    ],
+    "objective": "guesses campeon fase 30 (replica exacta); boundary suma +12 si raiz justo fuera del regimen elegible",
+    "uniqueness": "--count tope 2 en candidato plausible y en lote al fusionar (solved=n), soluciones --print = registradas",
+    "min_clue_distance_vs_existing_and_internal": 4,
+    "max_per_solution": 8
+   },
+   "improvement": "elegible ampliado a ne2>=3; sub-regimen raiz nu<=50 dentro del elegible: orden de valores houses_desc, score degree*0+bivp*2+5*w y admision e3 con penalizacion 10; fuera, campeon fase 30 exacto; --v30champ reproduce fase 30, --v29champ la 29, --v28champ la 28; --v31ne2/--v31sub/--v31dw/--v31bw (x100)/--v31e3 ajustan el candidato",
+   "summary_file": "corpus/extreme_f31_summary.json"
+  },
+  {
+   "phase": 32,
+   "hypothesis": "Adversarios contra la 31 explotan ambos lados del umbral; un régimen alt por rasgos raíz baratos lo cierra.",
+   "command": "python3 corpus/extreme_f32.py --mode pure --seed 20261245",
+   "champion_flag": "(defecto; --v31champ reproduce la 31)",
+   "decision": "aceptado: campeón actual (entrenamiento 1,48x, reserva 1,41x, neutros <=1%; extreme 4,17x la fase 28)",
+   "result_files": [
+    {
+     "file": "bench/fase32-17clue.json",
+     "sha256": "65a778cecca0b0c6409e46655c4a4a1716b43c5cf7b55828b3a69daab2a60b54",
+     "metrics": {
+      "dataset": "/tmp/17clue20k.txt",
+      "puzzles": 20000,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 206462.0,
+        "guesses_per": 0.7
+       },
+       "fase32": {
+        "median_rate": 207720.0,
+        "guesses_per": 0.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-cierre-17clue.json",
+     "sha256": "8eb2df00003faeacfb9d09bd51f2522ea9da1a1748e29070041127c3c3b5a086",
+     "metrics": {
+      "dataset": "/tmp/17clue20k.txt",
+      "puzzles": 20000,
+      "rounds": 11,
+      "solvers": {
+       "fase28": {
+        "median_rate": 212309.0,
+        "guesses_per": 0.7
+       },
+       "fase32": {
+        "median_rate": 209774.0,
+        "guesses_per": 0.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-cierre-extreme-dual.json",
+     "sha256": "cacea4fbd1f7554487cb4ec153f37cb0756d4779ca8db7353ba274ba5f3664ec",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-dual.txt",
+      "puzzles": 39,
+      "rounds": 11,
+      "solvers": {
+       "fase28": {
+        "median_rate": 63810.0,
+        "guesses_per": 38.8
+       },
+       "fase32": {
+        "median_rate": 158191.0,
+        "guesses_per": 12.3
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-cierre-extreme.json",
+     "sha256": "c401ed36487cff8efc66d7960c933abd262aa170acf42fd300b88e483e101cb5",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme.txt",
+      "puzzles": 134,
+      "rounds": 11,
+      "solvers": {
+       "fase28": {
+        "median_rate": 53278.0,
+        "guesses_per": 40.4
+       },
+       "fase32": {
+        "median_rate": 222200.0,
+        "guesses_per": 6.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-cierre-forum.json",
+     "sha256": "c1d051666fe6b5b36feaa61b0effadcb94051321dfdef3dee5a3c84eeaf2bb36",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 11,
+      "solvers": {
+       "fase28": {
+        "median_rate": 14924.0,
+        "guesses_per": 99.1
+       },
+       "fase32": {
+        "median_rate": 14752.0,
+        "guesses_per": 99.1
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-cierre-kaggle.json",
+     "sha256": "eb7bb3e3ce71d5f12fbb41212e9529fa159f8e1ba7b46a9b9ca1f35fd34de0a4",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 20000,
+      "rounds": 11,
+      "solvers": {
+       "fase28": {
+        "median_rate": 1230381.0,
+        "guesses_per": 0.0
+       },
+       "fase32": {
+        "median_rate": 1243764.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-cierre-top1465.json",
+     "sha256": "ea25863f5178b3c9fc5f7467dd34f9fc1d810ebb6dfd1109a34f93d9c43c5ada",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 11,
+      "solvers": {
+       "fase28": {
+        "median_rate": 102376.0,
+        "guesses_per": 10.9
+       },
+       "fase32": {
+        "median_rate": 99525.0,
+        "guesses_per": 10.8
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-extreme-dual.json",
+     "sha256": "973b0f9b9ff138ef0c6a67e941615d1cfd642d19ae8a764cdab1037443a7e0ed",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-dual.txt",
+      "puzzles": 39,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 154003.0,
+        "guesses_per": 12.2
+       },
+       "fase32": {
+        "median_rate": 155158.0,
+        "guesses_per": 12.3
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-extreme-f30-holdout.json",
+     "sha256": "a5340d60265d6cb1a2ca6a5dec5c94da17cbd0ee404ec284a5ed22a2ccf968e9",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f30-holdout.txt",
+      "puzzles": 89,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 200229.0,
+        "guesses_per": 7.2
+       },
+       "fase32": {
+        "median_rate": 211602.0,
+        "guesses_per": 6.4
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-extreme-f30-train.json",
+     "sha256": "95d6eab2aba977d8ae65f0cc3c3a425b4083fb5a5e3e3758ff18d29a19d5d00a",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f30-train.txt",
+      "puzzles": 88,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 212356.0,
+        "guesses_per": 6.6
+       },
+       "fase32": {
+        "median_rate": 216557.0,
+        "guesses_per": 6.1
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-extreme-f31-holdout.json",
+     "sha256": "ca6863c2ae65a4d4369f047f08708b1c739c05e6f46f747ef0f4643a6bdf4427",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f31-holdout.txt",
+      "puzzles": 52,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 148467.0,
+        "guesses_per": 11.5
+       },
+       "fase32": {
+        "median_rate": 143876.0,
+        "guesses_per": 11.6
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-extreme-f31-train.json",
+     "sha256": "2e04d83f32d43c1408034028ee637cb49f9a9900a3459d341645c4f42e50fc05",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f31-train.txt",
+      "puzzles": 53,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 146335.0,
+        "guesses_per": 11.6
+       },
+       "fase32": {
+        "median_rate": 156881.0,
+        "guesses_per": 10.5
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-extreme-f32-holdout.json",
+     "sha256": "bce75628a4af6d248af37b2102ec70b183bdd7c26d1405b0441eb9bbad021b55",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f32-holdout.txt",
+      "puzzles": 78,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 76897.0,
+        "guesses_per": 19.9
+       },
+       "fase32": {
+        "median_rate": 108141.0,
+        "guesses_per": 13.7
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-extreme-f32-train.json",
+     "sha256": "b8ac13447552c98fea15685356f5bfd3437f0d340ceec801cbfc5db1ad730eac",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f32-train.txt",
+      "puzzles": 78,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 77921.0,
+        "guesses_per": 20.2
+       },
+       "fase32": {
+        "median_rate": 115227.0,
+        "guesses_per": 12.9
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-forum.json",
+     "sha256": "59c2470ae1512b99e5d453f2830b80e7fbf5c0feab84e90fa7875e70d57c5c46",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 15140.0,
+        "guesses_per": 99.1
+       },
+       "fase32": {
+        "median_rate": 15035.0,
+        "guesses_per": 99.1
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-kaggle-b.json",
+     "sha256": "db0c2bfdc4ef22350559da9f24a88759f9aae23ef8ea7072b2502a8f3fd005ca",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 20000,
+      "rounds": 15,
+      "solvers": {
+       "champ31": {
+        "median_rate": 1253746.0,
+        "guesses_per": 0.0
+       },
+       "fase32": {
+        "median_rate": 1246777.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-kaggle.json",
+     "sha256": "6cd9f90d54f66fbafcc6098cea6037fc3b3c31cb290b2b49121f1058142958c1",
+     "metrics": {
+      "dataset": "/tmp/kaggle20k.txt",
+      "puzzles": 20000,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 1248073.0,
+        "guesses_per": 0.0
+       },
+       "fase32": {
+        "median_rate": 1230068.0,
+        "guesses_per": 0.0
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-tdoku-extreme-f32-holdout.json",
+     "sha256": "381f5db2975b314418c0dffd2a0668412c4f577bb726e8ec217f126493cdedc2",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f32-holdout.txt",
+      "puzzles": 78,
+      "rounds": 5,
+      "solvers": {
+       "fase32": {
+        "median_rate": 108198.0,
+        "guesses_per": 13.7
+       },
+       "tdoku": {
+        "median_rate": 90472.0,
+        "guesses_per": 5.94
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-tdoku-extreme-f32-train.json",
+     "sha256": "5a15b8862094ec92ae5329bc36938b0c646a2b216fb61230c865e46d9da5b671",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme-f32-train.txt",
+      "puzzles": 78,
+      "rounds": 5,
+      "solvers": {
+       "fase32": {
+        "median_rate": 113420.0,
+        "guesses_per": 12.9
+       },
+       "tdoku": {
+        "median_rate": 100086.3,
+        "guesses_per": 4.88
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-tdoku-extreme.json",
+     "sha256": "02fa43d82938f147982a582f74bad8ea0507740889c103c9a25e51bf05a089bf",
+     "metrics": {
+      "dataset": "corpus/splits/yttem-extreme.txt",
+      "puzzles": 134,
+      "rounds": 5,
+      "solvers": {
+       "fase32": {
+        "median_rate": 221621.0,
+        "guesses_per": 6.7
+       },
+       "tdoku": {
+        "median_rate": 93418.8,
+        "guesses_per": 5.55
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-tdoku-forum.json",
+     "sha256": "f546fc668b676ca44dfaea263b2332bb607277eb1da17c0f8a9c90f0bdbafb6c",
+     "metrics": {
+      "dataset": "data/data/puzzles6_forum_hardest_1106",
+      "puzzles": 375,
+      "rounds": 5,
+      "solvers": {
+       "fase32": {
+        "median_rate": 15073.0,
+        "guesses_per": 99.1
+       },
+       "tdoku": {
+        "median_rate": 5166.7,
+        "guesses_per": 109.88
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-tdoku-top1465.json",
+     "sha256": "c21cdb5e826caf176368bebc002b16ad56182000b9311c49733cff074d5cb7ef",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 5,
+      "solvers": {
+       "fase32": {
+        "median_rate": 99778.0,
+        "guesses_per": 10.8
+       },
+       "tdoku": {
+        "median_rate": 46944.7,
+        "guesses_per": 8.95
+       }
+      }
+     }
+    },
+    {
+     "file": "bench/fase32-top1465.json",
+     "sha256": "f0cc7fb958e72ac521ebf7ab11f74d2f2413508a1819da7717096add2512738c",
+     "metrics": {
+      "dataset": "data/data/puzzles3_magictour_top1465",
+      "puzzles": 1465,
+      "rounds": 11,
+      "solvers": {
+       "champ31": {
+        "median_rate": 100648.0,
+        "guesses_per": 10.8
+       },
+       "fase32": {
+        "median_rate": 100111.0,
+        "guesses_per": 10.8
+       }
+      }
+     }
+    }
+   ],
+   "generation": {
+    "script": "corpus/extreme_f32.py",
+    "runs": [
+     {
+      "mode": "pure",
+      "seed": 20261245,
+      "evals": 150000,
+      "seeds_from": "splits entrenamiento f31+f30+f29+f29new",
+      "min_guesses": 16,
+      "out": "extreme_f32.jsonl"
+     },
+     {
+      "mode": "mid",
+      "seed": 20261246,
+      "evals": 150000,
+      "seeds_from": "splits entrenamiento f31+f30+f29+f29new",
+      "min_guesses": 16,
+      "out": "extreme_f32b.jsonl"
+     },
+     {
+      "mode": "sub",
+      "seed": 20261247,
+      "evals": 150000,
+      "seeds_from": "splits/yttem-hard.txt (piloto, uniforme)",
+      "min_guesses": 16,
+      "out": "extreme_f32c.jsonl"
+     },
+     {
+      "mode": "pure",
+      "seed": 20261248,
+      "evals": 150000,
+      "seeds_from": "splits/yttem-hard.txt (piloto, uniforme)",
+      "min_guesses": 16,
+      "out": "extreme_f32d.jsonl"
+     }
+    ],
+    "objective": "guesses campeon fase 31 (replica exacta proto-f32/replica32.py cfg31); mid/sub suman +10 si la raiz cae en nu 51-56 / nu<=50 elegible; archiva >=16 o >=13 en zona del modo",
+    "uniqueness": "--count tope 2 en candidato plausible y en lote al fusionar (solved=156), soluciones --print = registradas, guesses replica = registrados",
+    "min_clue_distance_vs_existing_and_internal": 4,
+    "max_per_solution": 8
+   },
+   "improvement": "regimen alt de raiz dentro del elegible (cand/nu<=3.55 y grado medio de celdas bivaluadas<=11.4): orden de valores invertido (sub houses_asc, medio houses_desc) y dw alt -1 sub / -0.5 medio; fuera, campeon fase 31 exacto; --v31champ reproduce la 31, --v30champ la 30, --v29champ la 29, --v28champ la 28; --v32altcandnu/--v32altdeg/--v32altdwsub/--v32altdwmid ajustan el candidato y --v32pairs/--v32probe activan pairs/probing descartados por coste",
+   "summary_file": "corpus/extreme_f32_summary.json"
+  }
+ ]
+}

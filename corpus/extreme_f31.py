@@ -3,12 +3,14 @@
 
 Recocido sobre pistas preservando la solucion (mutaciones solo anaden
 pistas de la solucion o retiran pistas), unicidad verificada con
---count (tope 2) del binario congelado proto-f31/champ30 en cada
+--count (tope 2) del solver del repo (target/release/yttem-sudoku;
+--count/--print no dependen del campeon) en cada
 candidato plausible y de nuevo en lote al archivar (verificacion
 final en el script de splits). Objetivo = guesses del campeon fase 30
-via replica Python exacta (proto-f30/replica.py con coeficientes
-elegibles dw1/bw2/w5, verificada guess a guess contra el binario en
-f30-train/Top1465: totales 853/16034 identicos).
+via replica Python exacta (proto-f30/replica.py, incluida en el
+repo, con coeficientes elegibles dw1/bw2/w5, verificada guess a
+guess contra el solver del repo con --v30champ: totales 853/945/1169
+en f30-train/f30-holdout/extreme, identicos).
 
 Modos:
   pure:     objetivo = guesses; archiva >= min_guesses.
@@ -24,7 +26,8 @@ pistas >= 4 frente a archivados y frente a todo el corpus existente
 (extreme, dual, f29/f29new/f30 train+holdout, hard, top375 y salidas
 f31 previas), tope 4 por solucion origen.
 
-Uso: python3 extreme_f31.py --mode pure --seed 20261239 \
+Uso (desde un clon limpio, tras `cargo build --release`):
+  python3 corpus/extreme_f31.py --mode pure --seed 20261239 \
        --out extreme_f31.jsonl
 """
 import argparse, json, math, os, random, re, subprocess, sys, time
@@ -63,7 +66,7 @@ def clue_dist(a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--solver", default=os.path.join(HERE, "..", "proto-f31", "champ30"))
+    ap.add_argument("--solver", default=os.path.join(HERE, "..", "target", "release", "yttem-sudoku"))
     ap.add_argument("--mode", choices=("pure", "boundary"), default="pure")
     ap.add_argument("--seed", type=int, default=20261239)
     ap.add_argument("--evals", type=int, default=200000)

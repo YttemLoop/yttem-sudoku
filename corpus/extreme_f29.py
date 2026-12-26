@@ -9,7 +9,11 @@ piloto (corpus.jsonl), nunca del split extreme holdout de la fase 29.
 Archivo con diversidad: distancia de pistas >= 4 frente a archivados
 y frente a todo yttem-extreme/dual existente, tope por solucion origen.
 
-Uso: python3 extreme_f29.py --solver /tmp/champ28 --seed 20261230
+Uso (desde un clon limpio, tras `cargo build --release`):
+  python3 corpus/extreme_f29.py --seed 20261230
+El solver por defecto es target/release/yttem-sudoku del repo y los
+guesses se evaluan con --v28champ (campeon fase 28 reproducible;
+equivalente al binario congelado original: 5408 guesses en extreme).
 """
 import argparse, json, math, os, random, re, subprocess, time
 
@@ -18,8 +22,8 @@ G_RE = re.compile(rb"guesses=(\d+)")
 S_RE = re.compile(rb"solved=(\d+)")
 
 
-def run(solver, puzzle, flags):
-    r = subprocess.run([solver] + flags, input=(puzzle + "\n").encode(),
+def run(solver, puzzle, flags, champ_flags=()):
+    r = subprocess.run([solver] + list(champ_flags) + flags, input=(puzzle + "\n").encode(),
                        capture_output=True)
     return int(G_RE.search(r.stderr).group(1)), int(S_RE.search(r.stderr).group(1))
 
@@ -34,7 +38,9 @@ def clue_dist(a, b):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--solver", required=True)
+    ap.add_argument("--solver", default=os.path.join(HERE, "..", "target", "release", "yttem-sudoku"))
+    ap.add_argument("--solver-flags", default="--v28champ",
+                    help="flags del campeon contra el que se generan adversarios")
     ap.add_argument("--seed", type=int, default=20261230)
     ap.add_argument("--evals", type=int, default=90000)
     ap.add_argument("--target", type=int, default=96)
@@ -97,7 +103,7 @@ def main():
         sol = [int(c) for c in seed_row["solution"]]
         grid = [int(c) if c.isdigit() else 0 for c in seed_row["puzzle"]]
         cur = to_str(grid)
-        cur_g, _ = run(args.solver, cur, [])
+        cur_g, _ = run(args.solver, cur, [], args.solver_flags.split())
         best, best_g, best_grid = cur, cur_g, grid[:]
         steps = 2500
         for step in range(steps):
@@ -129,7 +135,7 @@ def main():
                 continue
             seen.add(cand)
             evals += 1
-            g, _ = run(args.solver, cand, [])
+            g, _ = run(args.solver, cand, [], args.solver_flags.split())
             if g < max(6, cur_g - 12) and g < 18:
                 continue
             _, solved = run(args.solver, cand, ["--count"])

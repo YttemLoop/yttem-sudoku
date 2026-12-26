@@ -151,6 +151,31 @@ sesgo y limitaciones en `corpus/README.md`. Los datos propios se
 publican bajo CC BY 4.0. Los datasets de tdoku no se incluyen: solo
 se usaron para validar la escala y se descargan de su fuente (abajo).
 
+## Reproducibilidad y certificación
+
+El registro formal de experimentos de las fases 19-32 —hipótesis,
+comando, semilla, datasets con hash, versión reproducible, resultados
+y decisión— está en [EXPERIMENTS.md](EXPERIMENTS.md) /
+`EXPERIMENTS.json`, regenerable con
+`python3 tools/build_experiments.py`.
+
+Los generadores adversariales (`corpus/extreme_f29.py` …
+`extreme_f32.py`) funcionan desde un clon limpio tras
+`cargo build --release`: evalúan contra el solver del repo con el
+flag del campeón de su fase (`--v28champ` … `--v31champ`, equivalentes
+a los binarios congelados originales) y las réplicas Python exactas
+están en `proto-f30/replica.py` y `proto-f32/replica32.py`.
+
+Certificación del loop sin datasets de terceros:
+
+```sh
+cargo test --release        # guesses exactos campeones 28-32 en corpus
+                            # propios, splits sin contaminación,
+                            # unicidad y validez (tests/loop_certification.rs)
+python3 tools/certify.py    # equivalencia réplica <-> flag, suelo de
+                            # tasa amplio y smoke de los generadores
+```
+
 ## Datasets
 
 No se redistribuyen: proceden de la colección de tdoku y de terceros

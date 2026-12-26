@@ -1,0 +1,95 @@
+name: CI y benchmark
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      compare_tdoku:
+        description: "Comparar contra tdoku (solo se etiqueta comparable si el runner es Intel)"
+        type: boolean
+        default: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: CPU del runner
+        run: |
+          lscpu | egrep 'Model name|Vendor ID|Flags' | cut -c1-200
+          rustc --version; cargo --version
+      - name: Build y tests
+        run: |
+          cargo build --release
+          cargo test --release
+
+  benchmark:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Identificar CPU y puerta Intel
+        id: cpu
+        run: |
+          mkdir -p bench/results
+          lscpu > bench/results/lscpu.txt
+          grep -m1 'Model name' bench/results/lscpu.txt
+          VENDOR=$(grep -m1 'Vendor ID' bench/results/lscpu.txt | awk '{print $3}')
+          echo "vendor=$VENDOR" >> "$GITHUB_OUTPUT"
+          if [ "$VENDOR" = "GenuineIntel" ]; then
+            echo "Runner Intel: la comparativa puede etiquetarse como comparable a tdoku." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Runner NO Intel ($VENDOR): las cifras son de este runner y NO comparables con las publicadas por tdoku en Intel+clang." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          rustc --version > bench/results/versions.txt
+          cargo --version >> bench/results/versions.txt
+          cc --version | head -1 >> bench/results/versions.txt || true
+          clang --version | head -1 >> bench/results/versions.txt || echo "sin clang" >> bench/results/versions.txt
+      - name: Descargar datasets (fuente tdoku, hash fijado)
+        run: bench/fetch_data.sh
+      - name: Build YTTEM
+        run: cargo build --release
+      - name: Benchmark YTTEM (entrelazado, validado)
+        run: |
+          for ds in puzzles3_magictour_top1465 puzzles6_forum_hardest_1106; do
+            python3 bench/bench.py --rounds 9 \
+              --solver "yttem=./target/release/yttem-sudoku -r {repeat} {print}" \
+              --print-flag "yttem=--print" --repeat 40 \
+              --dataset "data/data/$ds" \
+              --json "bench/results/yttem-$ds.json"
+          done
+      - name: Comparativa contra tdoku (solo Intel)
+        if: inputs.compare_tdoku && steps.cpu.outputs.vendor == 'GenuineIntel'
+        run: |
+          git clone --filter=blob:none https://github.com/t-dillon/tdoku /tmp/tdoku
+          git -C /tmp/tdoku checkout af426180dc53aef89b82868e7b3fdfcf42165654
+          cmake -S /tmp/tdoku -B /tmp/tdoku/build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_CXX_FLAGS="-O3 -march=native"
+          cmake --build /tmp/tdoku/build -j
+          ls /tmp/tdoku/build
+          # El binario de benchmark de tdoku y su wrapper están descritos
+          # en bench/BENCHMARK.md; ajustar rutas si el layout cambia.
+          for ds in puzzles3_magictour_top1465 puzzles6_forum_hardest_1106; do
+            python3 bench/bench.py --rounds 9 \
+              --solver "yttem=./target/release/yttem-sudoku -r {repeat} {print}" \
+              --solver "tdoku=python3 bench/wrap_tdoku.py --bin /tmp/tdoku/build/run_benchmark --solve-bin /tmp/tdoku/build/solve --dataset data/data/$ds {print}" \
+              --print-flag "yttem=--print" --print-flag "tdoku=--print" --repeat 40 \
+              --dataset "data/data/$ds" \
+              --json "bench/results/compare-$ds.json"
+          done
+      - name: Resumen
+        run: |
+          {
+            echo "## Benchmark"
+            echo '```'
+            grep -m1 'Model name' bench/results/lscpu.txt
+            cat bench/results/versions.txt
+            for f in bench/results/*.json; do echo "$f"; cat "$f"; done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: bench/results/
